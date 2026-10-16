@@ -23,6 +23,10 @@ import FloatingSupport from "./Components/FloatingSupport/FloatingSupport";
 import FloatingForm from "./Components/FloatingForm/FloatingForm";
 import Shop from "./Pages/Shop/Shop";
 import SignUp from "./Components/SignUp/SignUp";
+import RefundPolicy from "./Components/RefundPolicy/RefundPolicy";
+import PrivacyPolicy from "./Components/PrivacyPolicy/PrivacyPolicy";
+import TermAndCondition from "./Components/TermAndCondition/TermAndCondition";
+import BookDetails from "./Components/BookDetails/BookDetails";
 
 const SimplePage = ({ title }) => {
   return (
@@ -116,6 +120,26 @@ const App = () => {
         <Route
           path="/signup"
           element={<SignUp/>}
+        />
+
+        <Route
+          path="/refund-policy"
+          element={<RefundPolicy/>}
+        />
+
+        <Route
+          path="/privacy-policy"
+          element={<PrivacyPolicy/>}
+        />
+
+        <Route
+          path="/terms-and-conditions"
+          element={<TermAndCondition/>}
+        />
+
+        <Route
+          path="/book-details"
+          element={<BookDetails/>}
         />
 
         {/* 404 */}
