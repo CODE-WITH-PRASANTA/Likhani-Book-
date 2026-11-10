@@ -3,7 +3,7 @@ import './Discount.css';
 
 
 import booksBannerImg from '../../assets/book-shape.png'; 
-import studentGirlImg from '../../assets/girl-shape-2.png';  
+import studentGirlImg from '../../assets/madhu-babu.png';  
 
 const Discount = () => {
   return (
