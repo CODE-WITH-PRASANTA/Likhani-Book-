@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { FaPlay, FaTimes } from 'react-icons/fa'
 import './Thebookel.css'
-import aboutImage from '../../assets/about.webp' // अपनी इमेज का पाथ यहाँ सेट करें
+import aboutImage from '../../assets/about.png' // अपनी इमेज का पाथ यहाँ सेट करें
 
 const Thebookel = () => {
   const [isVideoOpen, setIsVideoOpen] = useState(false)

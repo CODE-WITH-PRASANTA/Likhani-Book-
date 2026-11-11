@@ -1,8 +1,30 @@
 import React, { useRef, useEffect, useCallback } from 'react';
-import { FaArrowRight, FaStar } from 'react-icons/fa';
+import {
+  FaArrowRight,
+  FaStar,
+  FaBookOpen,
+  FaPenNib,
+  FaLandmark,
+  FaShieldAlt,
+  FaChalkboardTeacher,
+  FaSchool,
+  FaGraduationCap,
+  FaLightbulb,
+} from 'react-icons/fa';
 import bookStackImg from "../../assets/Bookhome.webp";
-import readerGirlImg from "../../assets/home girl.webp";
+import readerGirlImg from "../../assets/homepage.png";
 import './HeroSection.css';
+
+const TOPICS = [
+  { icon: FaBookOpen, title: 'Novels & Fiction', text: 'Odia, Hindi, English classics, stories and poetry' },
+  { icon: FaPenNib, title: 'Odia Authors', text: 'Celebrate the literary heritage of Odisha' },
+  { icon: FaLandmark, title: 'OPSC · OSSC · OSSSC', text: 'Study materials for state competitive exams' },
+  { icon: FaShieldAlt, title: 'Odisha Police & SI', text: 'Preparation books and question banks' },
+  { icon: FaChalkboardTeacher, title: 'OTET · B.Ed · CT', text: 'Teaching and entrance exam preparation' },
+  { icon: FaSchool, title: 'OAVS & Adarsha', text: 'School entrance exam books' },
+  { icon: FaGraduationCap, title: 'School & College', text: 'Textbooks, reference books and guides' },
+  { icon: FaLightbulb, title: 'GK & Current Affairs', text: 'General knowledge and practice sets' },
+];
 
 const HeroSection = () => {
   const visualRef = useRef(null);
@@ -66,18 +88,26 @@ const HeroSection = () => {
         <div className="hero-section__content">
           <div className="hero-section__eyebrow-row">
             <span className="hero-section__eyebrow-line" />
-            <p className="hero-section__eyebrow">Up to 30% off this week</p>
+            <p className="hero-section__eyebrow">
+              Welcome to Lekhani.com · Up to 30% off this week
+            </p>
           </div>
 
           <h1 className="hero-section__title">
-            Get your next great read
+            Your complete
             <br />
-            without paying full price
+            book destination
           </h1>
 
           <p className="hero-section__subtitle">
-            Thousands of titles, hand-picked shelves, and prices that make
-            starting your next chapter an easy decision.
+            An online bookstore with books across languages, subjects and
+            genres — from Odia, Hindi and English novels to exam preparation
+            and school essentials.
+          </p>
+
+          <p className="hero-section__heritage">
+            A sub-brand of <strong>Bishal Book Store</strong>, College Square,
+            Cuttack — serving readers since <strong>2005</strong>.
           </p>
 
           <div className="hero-section__actions">
@@ -89,6 +119,21 @@ const HeroSection = () => {
               Browse Catalog
             </a>
           </div>
+
+          <ul className="hero-section__stats">
+            <li>
+              <span className="hero-section__stat-num">2005</span>
+              <span className="hero-section__stat-label">Trusted since</span>
+            </li>
+            <li>
+              <span className="hero-section__stat-num">All</span>
+              <span className="hero-section__stat-label">Languages &amp; subjects</span>
+            </li>
+            <li>
+              <span className="hero-section__stat-num">Exam</span>
+              <span className="hero-section__stat-label">Prep specialists</span>
+            </li>
+          </ul>
         </div>
 
         <div
@@ -152,6 +197,34 @@ const HeroSection = () => {
             </svg>
             <span className="hero-section__plane-trail" />
           </span>
+        </div>
+      </div>
+
+      <div className="hero-section__topics-wrap">
+        <p className="hero-section__topics-heading">
+          Find the right book for every learning need
+        </p>
+        <ul className="hero-section__topics">
+          {TOPICS.map(({ icon: Icon, title, text }) => (
+            <li className="hero-section__topic" key={title}>
+              <span className="hero-section__topic-icon" aria-hidden="true">
+                <Icon />
+              </span>
+              <span className="hero-section__topic-body">
+                <span className="hero-section__topic-title">{title}</span>
+                <span className="hero-section__topic-text">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hero-section__banner">
+          <p className="hero-section__banner-main">
+            Every Book Has a Story. Every Reader Has a Dream.
+          </p>
+          <p className="hero-section__banner-sub">
+            Read More. Learn More. Achieve More!
+          </p>
         </div>
       </div>
     </section>

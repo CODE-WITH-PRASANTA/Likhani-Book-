@@ -13,6 +13,10 @@ import { fetchTopSellingBooks, fetchAllCatalogBooks } from "../../api/booksServi
 import { addToCart as addShopToCart, useShopStore } from "../ShopMain/useShopStore";
 import { slugify } from "../ShopMain/ShopMain";
 
+// Two separate images (adjust relative paths or use public paths like "/assets/..." if located in public/)
+import fakirMohanImg1 from "../../assets/fakir mohan.jpg";
+import fakirMohanImg2 from "../../assets/pratibha ray.jpg";
+
 const BookleBook = () => {
   const navigate = useNavigate();
   useShopStore(); // subscribe to shop store updates
@@ -410,7 +414,7 @@ const BookleBook = () => {
             )}
           </div>
 
-          {/* RIGHT SIDEBAR PROMO */}
+          {/* RIGHT SIDEBAR PROMO (First Image) */}
           <aside className="bookle-book__sidebar-banner">
             <div className="bookle-book__sidebar-content">
               <span className="bookle-book__sidebar-eyebrow">
@@ -437,8 +441,8 @@ const BookleBook = () => {
 
             <div className="bookle-book__sidebar-illustration">
               <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=85"
-                alt="Reader enjoying a book"
+                src={fakirMohanImg1}
+                alt="Fakir Mohan Senapati"
                 className="bookle-book__sidebar-person"
                 loading="lazy"
               />
@@ -446,7 +450,7 @@ const BookleBook = () => {
           </aside>
         </div>
 
-        {/* FULL-WIDTH BOTTOM PROMO */}
+        {/* FULL-WIDTH BOTTOM PROMO (Second Image) */}
         <div className="bookle-book__promo-banner">
           <div className="bookle-book__promo-collage">
             <img
@@ -485,8 +489,8 @@ const BookleBook = () => {
 
           <div className="bookle-book__promo-right-person">
             <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=85"
-              alt="Reader with books"
+              src={fakirMohanImg2}
+              alt="Fakir Mohan Senapati"
               className="bookle-book__promo-person-img"
               loading="lazy"
             />

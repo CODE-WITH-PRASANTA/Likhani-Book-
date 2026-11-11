@@ -223,8 +223,8 @@ const Footer = () => {
             </Link>
 
             <p className="footer-brand-description">
-              Discover stories, ideas, and knowledge with our carefully
-              selected collection of books for every reader.
+              Discover books by renowned Odia authors and celebrate 
+              the rich literary heritage of Odisha.
             </p>
 
             <div className="footer-social-links">
