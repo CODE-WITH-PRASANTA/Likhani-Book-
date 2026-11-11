@@ -115,9 +115,6 @@ const HeroSection = () => {
               <span className="hero-section__cta-label">Shop Now</span>
               <FaArrowRight className="hero-section__cta-icon" />
             </button>
-            <a href="#catalog" className="hero-section__ghost-link">
-              Browse Catalog
-            </a>
           </div>
 
           <ul className="hero-section__stats">
