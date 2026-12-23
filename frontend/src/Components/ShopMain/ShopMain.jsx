@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import API, { BASE_URL } from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 import "./ShopMain.css";
 
 import {
@@ -133,16 +133,14 @@ const ShopMain = () => {
                 oldPrice: oldPrice,
                 category: b.category || "Uncategorized",
                 hot: Boolean(b.featured),
-                image: b.image
-                  ? (b.image.startsWith("http") || b.image.startsWith("data:")
-                      ? b.image
-                      : `${BASE_URL}${b.image.startsWith("/") ? "" : "/"}${b.image}`)
-                  : "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80",
-                imageLarge: b.image
-                  ? (b.image.startsWith("http") || b.image.startsWith("data:")
-                      ? b.image
-                      : `${BASE_URL}${b.image.startsWith("/") ? "" : "/"}${b.image}`)
-                  : "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=1000&auto=format&fit=crop&q=80",
+                image: resolveMediaUrl(
+                  b.image,
+                  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80"
+                ),
+                imageLarge: resolveMediaUrl(
+                  b.image,
+                  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=1000&auto=format&fit=crop&q=80"
+                ),
                 inStock: b.stock === undefined || b.stock === null ? true : Number(b.stock) > 0,
                 stock: b.stock !== undefined && b.stock !== null ? Number(b.stock) : null,
                 pages: b.pages && Number(b.pages) > 0 ? Number(b.pages) : null,

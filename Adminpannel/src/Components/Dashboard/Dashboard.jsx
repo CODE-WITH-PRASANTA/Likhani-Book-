@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import API from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 import {
   FiBookOpen,
   FiUsers,
@@ -39,16 +39,10 @@ const getImageUrl = (book) => {
     book?.image ||
     book?.coverImage ||
     book?.cover;
-  if (!img)
-    return "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=400&q=80";
-  if (
-    img.startsWith("http://") ||
-    img.startsWith("https://") ||
-    img.startsWith("blob:") ||
-    img.startsWith("data:")
-  )
-    return img;
-  return `http://localhost:5000${img.startsWith("/") ? "" : "/"}${img}`;
+  return resolveMediaUrl(
+    img,
+    "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=400&q=80"
+  );
 };
 
 const calculateDiscount = (price, offerPrice) => {

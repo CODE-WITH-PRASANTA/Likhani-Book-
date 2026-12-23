@@ -16,20 +16,14 @@ import {
   FaUser,
   FaTag
 } from 'react-icons/fa';
-import API, { BASE_URL } from '../../api/axios';
+import API, { resolveMediaUrl } from '../../api/axios';
 import './BlogManagement.css';
 
 const getImageUrl = (imagePath) => {
-  if (!imagePath)
-    return 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=500&q=80';
-  if (
-    imagePath.startsWith('http://') ||
-    imagePath.startsWith('https://') ||
-    imagePath.startsWith('blob:') ||
-    imagePath.startsWith('data:')
-  )
-    return imagePath;
-  return `${BASE_URL}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+  return resolveMediaUrl(
+    imagePath,
+    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=500&q=80'
+  );
 };
 
 const BlogManagement = () => {

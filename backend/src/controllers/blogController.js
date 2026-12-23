@@ -219,7 +219,7 @@ exports.createBlog = async (req, res) => {
     } = req.body || {};
 
     if (!title?.trim() || !category?.trim()) {
-      if (file) safeDeleteUploadFile(file.filename);
+      if (file) safeDeleteUploadFile(file.r2Url || file.r2Key);
       return res.status(400).json({
         success: false,
         message: "Title and Category are required.",
@@ -243,7 +243,7 @@ exports.createBlog = async (req, res) => {
     } else if (textImage) {
       const trimmed = textImage.trim();
       if (trimmed.startsWith("data:")) {
-        finalImage = await saveBase64Image(trimmed);
+        finalImage = await saveBase64Image(trimmed, "blog");
       } else {
         finalImage = trimmed;
       }
@@ -283,7 +283,7 @@ exports.createBlog = async (req, res) => {
       data: blog,
     });
   } catch (error) {
-    if (file) safeDeleteUploadFile(file.filename);
+    if (file) safeDeleteUploadFile(file.r2Url || file.r2Key);
     console.error("CREATE BLOG ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -299,13 +299,13 @@ exports.updateBlog = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (file) safeDeleteUploadFile(file.filename);
+      if (file) safeDeleteUploadFile(file.r2Url || file.r2Key);
       return res.status(400).json({ success: false, message: "Invalid blog ID format" });
     }
 
     const existing = await Blog.findById(id);
     if (!existing) {
-      if (file) safeDeleteUploadFile(file.filename);
+      if (file) safeDeleteUploadFile(file.r2Url || file.r2Key);
       return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
@@ -335,15 +335,15 @@ exports.updateBlog = async (req, res) => {
 
     // Process file upload / image conversion
     if (file) {
-      if (existing.image && existing.image.startsWith("/uploads/")) {
+      if (existing.image) {
         safeDeleteUploadFile(existing.image);
       }
       updateData.image = await convertFileToWebp(file);
     } else if (updateData.image && typeof updateData.image === "string" && updateData.image.startsWith("data:")) {
-      if (existing.image && existing.image.startsWith("/uploads/")) {
+      if (existing.image) {
         safeDeleteUploadFile(existing.image);
       }
-      updateData.image = await saveBase64Image(updateData.image);
+      updateData.image = await saveBase64Image(updateData.image, "blog");
     }
 
     if (updateData.tags && typeof updateData.tags === "string") {
@@ -365,7 +365,7 @@ exports.updateBlog = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    if (file) safeDeleteUploadFile(file.filename);
+    if (file) safeDeleteUploadFile(file.r2Url || file.r2Key);
     console.error("UPDATE BLOG ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -387,7 +387,7 @@ exports.deleteBlog = async (req, res) => {
       return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
-    if (blog.image && blog.image.startsWith("/uploads/")) {
+    if (blog.image) {
       safeDeleteUploadFile(blog.image);
     }
 
@@ -421,7 +421,7 @@ exports.bulkDeleteBlogs = async (req, res) => {
 
     const blogs = await Blog.find({ _id: { $in: validIds } });
     blogs.forEach((b) => {
-      if (b.image && b.image.startsWith("/uploads/")) {
+      if (b.image) {
         safeDeleteUploadFile(b.image);
       }
     });

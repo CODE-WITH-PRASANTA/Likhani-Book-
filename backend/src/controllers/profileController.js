@@ -39,7 +39,7 @@ exports.createProfile = async (req, res) => {
     const { name, email, travelerType, homeLocation, bio, status } = req.body || {};
 
     if (!name?.trim() || !email?.trim()) {
-      if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+      if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
       return res.status(400).json({
         success: false,
         message: "Admin name and email address are required.",
@@ -47,14 +47,14 @@ exports.createProfile = async (req, res) => {
     }
 
     if (!isValidEmail(email)) {
-      if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+      if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
       return res.status(400).json({
         success: false,
         message: "Please enter a valid email address.",
       });
     }
 
-    const avatarPath = avatarFile ? `/uploads/${avatarFile.filename}` : "";
+    const avatarPath = avatarFile ? (avatarFile.r2Url || avatarFile.url || "") : "";
 
     const profile = await Profile.create({
       name: name.trim(),
@@ -72,7 +72,7 @@ exports.createProfile = async (req, res) => {
       data: profile,
     });
   } catch (error) {
-    if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+    if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -85,26 +85,26 @@ exports.updateProfile = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+      if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
       return res.status(400).json({ success: false, message: "Invalid profile ID format" });
     }
 
     const existing = await Profile.findById(id);
     if (!existing) {
-      if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+      if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
       return res.status(404).json({ success: false, message: "Profile not found" });
     }
 
     const updateData = { ...req.body };
 
     if (updateData.email && !isValidEmail(updateData.email)) {
-      if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+      if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
       return res.status(400).json({ success: false, message: "Invalid email format." });
     }
 
     if (avatarFile) {
       safeDeleteUploadFile(existing.avatar);
-      updateData.avatar = `/uploads/${avatarFile.filename}`;
+      updateData.avatar = avatarFile.r2Url || avatarFile.url;
     }
 
     const updated = await Profile.findByIdAndUpdate(id, updateData, {
@@ -118,7 +118,7 @@ exports.updateProfile = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    if (avatarFile) safeDeleteUploadFile(avatarFile.filename);
+    if (avatarFile) safeDeleteUploadFile(avatarFile.r2Url || avatarFile.r2Key);
     res.status(400).json({ success: false, message: error.message });
   }
 };

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef, useMemo } from "react"
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useShopStore, syncWithCatalog } from "../ShopMain/useShopStore";
-import API, { BASE_URL } from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 import defaultBookImg from "../../assets/05.webp";
 import logo from "../../assets/booklogo.webp";
 import "./Navbar.css";
@@ -147,11 +147,7 @@ const Navbar = () => {
                 price: b.offerPrice || b.price,
                 oldPrice: b.offerPrice && b.price > b.offerPrice ? b.price : null,
                 category: b.category || "General",
-                image: b.image
-                  ? (b.image.startsWith("http") || b.image.startsWith("data:")
-                      ? b.image
-                      : `${BASE_URL}${b.image.startsWith("/") ? "" : "/"}${b.image}`)
-                  : defaultBookImg,
+                image: resolveMediaUrl(b.image, defaultBookImg),
               });
             }
           }

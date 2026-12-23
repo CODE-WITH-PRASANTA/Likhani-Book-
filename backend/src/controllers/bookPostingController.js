@@ -398,8 +398,8 @@ exports.createBookPosting = async (req, res) => {
     } = req.body || {};
 
     if (!title?.trim() || !author?.trim() || !category?.trim() || price === undefined || price === "") {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({
         success: false,
         message: "Title, author, category, and price are required.",
@@ -410,8 +410,8 @@ exports.createBookPosting = async (req, res) => {
     const numericStock = Math.max(Number(stock) || 0, 0);
 
     if (isNaN(numericPrice) || numericPrice < 0) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({ success: false, message: "Please provide a valid price." });
     }
 
@@ -420,7 +420,7 @@ exports.createBookPosting = async (req, res) => {
     if (imageFile) {
       primaryImage = await convertFileToWebp(imageFile);
     } else if (primaryImage.startsWith("data:")) {
-      primaryImage = await saveBase64Image(primaryImage);
+      primaryImage = await saveBase64Image(primaryImage, "book");
     }
 
     // Gallery images
@@ -431,7 +431,7 @@ exports.createBookPosting = async (req, res) => {
       imagesArray = await Promise.all(
         bodyImages
           .filter(Boolean)
-          .map((img) => (typeof img === "string" && img.startsWith("data:") ? saveBase64Image(img) : img))
+          .map((img) => (typeof img === "string" && img.startsWith("data:") ? saveBase64Image(img, "book") : img))
       );
     }
     if (primaryImage && !imagesArray.includes(primaryImage)) {
@@ -470,8 +470,8 @@ exports.createBookPosting = async (req, res) => {
       data: bookPost,
     });
   } catch (error) {
-    if (imageFile) safeDeleteUploadFile(imageFile.filename);
-    galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+    if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+    galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
     console.error("CREATE BOOK POSTING ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -488,15 +488,15 @@ exports.updateBookPosting = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({ success: false, message: "Invalid book posting ID format" });
     }
 
     const existing = await BookPosting.findById(id);
     if (!existing) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(404).json({ success: false, message: "Book posting not found" });
     }
 
@@ -551,12 +551,12 @@ exports.updateBookPosting = async (req, res) => {
 
     // New uploaded cover image
     if (imageFile) {
-      if (existing.image && existing.image.startsWith("/uploads/")) {
-        safeDeleteUploadFile(existing.image.replace("/uploads/", ""));
+      if (existing.image) {
+        safeDeleteUploadFile(existing.image);
       }
       updateData.image = await convertFileToWebp(imageFile);
     } else if (updateData.image && typeof updateData.image === "string" && updateData.image.startsWith("data:")) {
-      updateData.image = await saveBase64Image(updateData.image);
+      updateData.image = await saveBase64Image(updateData.image, "book");
     }
 
     // Gallery images
@@ -570,7 +570,7 @@ exports.updateBookPosting = async (req, res) => {
       updateData.images = await Promise.all(
         updateData.images
           .filter(Boolean)
-          .map((img) => (typeof img === "string" && img.startsWith("data:") ? saveBase64Image(img) : img))
+          .map((img) => (typeof img === "string" && img.startsWith("data:") ? saveBase64Image(img, "book") : img))
       );
     }
 
@@ -585,8 +585,8 @@ exports.updateBookPosting = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    if (imageFile) safeDeleteUploadFile(imageFile.filename);
-    galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+    if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+    galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
     console.error("UPDATE BOOK POSTING ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -609,13 +609,13 @@ exports.deleteBookPosting = async (req, res) => {
     }
 
     // Clean up uploaded files
-    if (item.image && item.image.startsWith("/uploads/")) {
-      safeDeleteUploadFile(item.image.replace("/uploads/", ""));
+    if (item.image) {
+      safeDeleteUploadFile(item.image);
     }
     if (Array.isArray(item.images)) {
       item.images.forEach((imgPath) => {
-        if (imgPath && imgPath.startsWith("/uploads/")) {
-          safeDeleteUploadFile(imgPath.replace("/uploads/", ""));
+        if (imgPath) {
+          safeDeleteUploadFile(imgPath);
         }
       });
     }
@@ -652,13 +652,13 @@ exports.bulkDeleteBookPostings = async (req, res) => {
 
     // Clean up files
     items.forEach((item) => {
-      if (item.image && item.image.startsWith("/uploads/")) {
-        safeDeleteUploadFile(item.image.replace("/uploads/", ""));
+      if (item.image) {
+        safeDeleteUploadFile(item.image);
       }
       if (Array.isArray(item.images)) {
         item.images.forEach((imgPath) => {
-          if (imgPath && imgPath.startsWith("/uploads/")) {
-            safeDeleteUploadFile(imgPath.replace("/uploads/", ""));
+          if (imgPath) {
+            safeDeleteUploadFile(imgPath);
           }
         });
       }

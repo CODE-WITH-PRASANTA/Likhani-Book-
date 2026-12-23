@@ -159,7 +159,7 @@ exports.createGallery = async (req, res) => {
     const { title, category, image, size, status } = req.body || {};
 
     if (!title?.trim() || !category?.trim()) {
-      if (uploadedFile) safeDeleteUploadFile(uploadedFile.filename);
+      if (uploadedFile) safeDeleteUploadFile(uploadedFile.r2Url || uploadedFile.r2Key);
       return res.status(400).json({
         success: false,
         message: "Title and Category are required.",
@@ -173,7 +173,7 @@ exports.createGallery = async (req, res) => {
       imagePath = await convertFileToWebp(uploadedFile);
       computedSize = `${(uploadedFile.size / (1024 * 1024)).toFixed(1)} MB`;
     } else if (image && typeof image === "string" && image.startsWith("data:")) {
-      imagePath = await saveBase64Image(image);
+      imagePath = await saveBase64Image(image, "gallery");
     } else if (image && typeof image === "string") {
       imagePath = image.trim();
     }
@@ -204,7 +204,7 @@ exports.createGallery = async (req, res) => {
       data: { ...gallery.toObject(), id: gallery._id.toString() },
     });
   } catch (error) {
-    if (uploadedFile) safeDeleteUploadFile(uploadedFile.filename);
+    if (uploadedFile) safeDeleteUploadFile(uploadedFile.r2Url || uploadedFile.r2Key);
     console.error("CREATE GALLERY ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -220,7 +220,7 @@ exports.updateGallery = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (uploadedFile) safeDeleteUploadFile(uploadedFile.filename);
+      if (uploadedFile) safeDeleteUploadFile(uploadedFile.r2Url || uploadedFile.r2Key);
       return res
         .status(400)
         .json({ success: false, message: "Invalid gallery ID format" });
@@ -228,7 +228,7 @@ exports.updateGallery = async (req, res) => {
 
     const existing = await Gallery.findById(id);
     if (!existing) {
-      if (uploadedFile) safeDeleteUploadFile(uploadedFile.filename);
+      if (uploadedFile) safeDeleteUploadFile(uploadedFile.r2Url || uploadedFile.r2Key);
       return res
         .status(404)
         .json({ success: false, message: "Gallery image not found" });
@@ -251,7 +251,7 @@ exports.updateGallery = async (req, res) => {
       req.body.image.startsWith("data:")
     ) {
       safeDeleteUploadFile(existing.image);
-      updateData.image = await saveBase64Image(req.body.image);
+      updateData.image = await saveBase64Image(req.body.image, "gallery");
     }
 
     const updated = await Gallery.findByIdAndUpdate(id, updateData, {
@@ -265,7 +265,7 @@ exports.updateGallery = async (req, res) => {
       data: { ...updated.toObject(), id: updated._id.toString() },
     });
   } catch (error) {
-    if (uploadedFile) safeDeleteUploadFile(uploadedFile.filename);
+    if (uploadedFile) safeDeleteUploadFile(uploadedFile.r2Url || uploadedFile.r2Key);
     console.error("UPDATE GALLERY ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }

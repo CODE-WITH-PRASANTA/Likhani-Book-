@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FaCalendarAlt, FaUser, FaArrowRight, FaBookOpen, FaTimes } from 'react-icons/fa'
-import API, { IMG_URL } from '../../api/axios'
+import API, { resolveMediaUrl } from '../../api/axios'
 import './BlogCard.css'
 
 // Fallback images
@@ -76,13 +76,9 @@ const BlogCard = () => {
     setCurrentPage(1)
   }
 
-  // Resolve backend uploads vs external URLs vs fallback
+  // Resolve R2 CDN / backend uploads vs external URLs vs fallback
   const getImageUrl = (imgPath, index = 0) => {
-    if (!imgPath) return fallbackImages[index % fallbackImages.length]
-    if (imgPath.startsWith('http://') || imgPath.startsWith('https://') || imgPath.startsWith('data:')) {
-      return imgPath
-    }
-    return `${IMG_URL}${imgPath.startsWith('/') ? '' : '/'}${imgPath}`
+    return resolveMediaUrl(imgPath, fallbackImages[index % fallbackImages.length])
   }
 
   // Format date helper

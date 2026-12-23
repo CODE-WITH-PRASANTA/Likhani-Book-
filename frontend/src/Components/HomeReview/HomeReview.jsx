@@ -8,14 +8,13 @@ import {
 } from 'react-icons/fa';
 import './HomeReview.css';
 
-const BASE_URL = 'http://localhost:5000';
+import { BASE_URL, resolveMediaUrl } from '../../api/axios';
+
 const API_URL = `${BASE_URL}/api/testimonials`;
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80';
 
 const formatImageUrl = (path) => {
-  if (!path) return DEFAULT_AVATAR;
-  if (path.startsWith('http') || path.startsWith('blob:') || path.startsWith('data:')) return path;
-  return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  return resolveMediaUrl(path, DEFAULT_AVATAR);
 };
 
 const HomeReview = () => {

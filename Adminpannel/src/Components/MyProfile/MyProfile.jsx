@@ -26,7 +26,7 @@ import {
   LuSend,
 } from "react-icons/lu";
 
-import API, { BASE_URL, getAdminUser, setAdminAuth } from "../../api/axios";
+import API, { resolveMediaUrl, getAdminUser, setAdminAuth } from "../../api/axios";
 import "./MyProfile.css";
 
 const DEFAULT_AVATAR =
@@ -43,15 +43,7 @@ const INITIAL_FORM = {
 };
 
 const getAvatarUrl = (path) => {
-  if (!path) return DEFAULT_AVATAR;
-  if (
-    path.startsWith("http://") ||
-    path.startsWith("https://") ||
-    path.startsWith("blob:")
-  ) {
-    return path;
-  }
-  return `${BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  return resolveMediaUrl(path, DEFAULT_AVATAR);
 };
 
 const MyProfile = () => {

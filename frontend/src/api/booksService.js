@@ -1,4 +1,4 @@
-import API, { BASE_URL } from "./axios";
+import API, { resolveMediaUrl } from "./axios";
 
 export const normalizeBook = (b) => {
   if (!b) return null;
@@ -14,11 +14,10 @@ export const normalizeBook = (b) => {
       : 0;
 
   const rawImg = b.image || (Array.isArray(b.images) && b.images[0]) || "";
-  const cleanImg = rawImg
-    ? (rawImg.startsWith("http") || rawImg.startsWith("data:")
-        ? rawImg
-        : `${BASE_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`)
-    : "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80";
+  const cleanImg = resolveMediaUrl(
+    rawImg,
+    "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80"
+  );
 
   const totalSold = Number(b.totalSold || b.salesCount || 0);
   const isTopSelling = Boolean(b.isTopSelling);
@@ -208,12 +207,10 @@ export const fetchTopCategories = async () => {
     if (res.data?.success && Array.isArray(res.data.data)) {
       return res.data.data.map((cat) => ({
         ...cat,
-        image:
-          cat.image && (cat.image.startsWith("http") || cat.image.startsWith("data:"))
-            ? cat.image
-            : cat.image
-            ? `${BASE_URL}${cat.image.startsWith("/") ? "" : "/"}${cat.image}`
-            : "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=600&q=80",
+        image: resolveMediaUrl(
+          cat.image,
+          "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=600&q=80"
+        ),
       }));
     }
     return [];

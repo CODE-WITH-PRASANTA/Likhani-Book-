@@ -27,7 +27,7 @@ import {
   FaCloudUploadAlt,
 } from "react-icons/fa";
 
-import API, { BASE_URL } from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 
 const availableColors = [
   "#1e293b",
@@ -50,9 +50,10 @@ const emptyForm = {
 };
 
 const getImageUrl = (path) => {
-  if (!path) return "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150";
-  if (path.startsWith("blob:") || path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:")) return path;
-  return `${BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  return resolveMediaUrl(
+    path,
+    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150"
+  );
 };
 
 const TestimonialManagement = () => {

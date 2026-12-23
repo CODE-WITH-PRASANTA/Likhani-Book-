@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
-import API, { BASE_URL } from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 import {
   useShopStore,
   addToCart as addToCartGlobal,
@@ -19,14 +19,10 @@ const toneFor = (text = "") =>
   ];
 
 const normalizeImageUrl = (img) => {
-  if (!img || typeof img !== "string") {
-    return "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80";
-  }
-  if (img.startsWith("http://") || img.startsWith("https://") || img.startsWith("data:")) {
-    return img;
-  }
-  const clean = img.startsWith("/") ? img : `/${img}`;
-  return `${BASE_URL}${clean}`;
+  return resolveMediaUrl(
+    img,
+    "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80"
+  );
 };
 
 const formatBook = (raw) => {
