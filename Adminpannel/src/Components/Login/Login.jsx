@@ -19,7 +19,9 @@ import {
 
 import API, { setAdminAuth } from "../../api/axios";
 import "./Login.css";
-import likhaniImage from "../../assets/login.png";
+
+const LIKHANI_IMAGE =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/login.webp";
 
 const Login = () => {
   const [mode, setMode] = useState("login"); // "login" | "forgot"
@@ -261,7 +263,7 @@ const Login = () => {
                 rgba(15, 28, 46, 0.78),
                 rgba(7, 13, 22, 0.85)
               ),
-              url(${likhaniImage})
+              url(${LIKHANI_IMAGE})
             `,
           }}
         >
