@@ -79,6 +79,7 @@ const BookPosting = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState(emptyForm);
+  const [discountPercent, setDiscountPercent] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -189,31 +190,34 @@ const BookPosting = () => {
   const getFinalPrice = (book) =>
     hasOffer(book) ? book.offerPrice : book.price;
 
-  // Live savings preview shown under the offer field
+  // Live price-after-discount preview shown under the discount % field
   const offerPreview = useMemo(() => {
     const price = Number(formData.price);
-    const offer = Number(formData.offerPrice);
+    const pct = Number(discountPercent);
 
-    if (!formData.offerPrice) return null;
+    if (discountPercent === "" || discountPercent === null || discountPercent === undefined) {
+      return null;
+    }
 
-    if (!price) {
+    if (!price || price <= 0) {
       return { valid: false, text: "Enter the book price first." };
     }
 
-    if (offer >= price) {
+    if (isNaN(pct) || pct <= 0 || pct >= 100) {
       return {
         valid: false,
-        text: "Offer price must be lower than the book price.",
+        text: "Discount must be between 1% and 99%.",
       };
     }
 
+    const finalOffer = Math.round(price * (1 - pct / 100));
+    const saved = price - finalOffer;
+
     return {
       valid: true,
-      text: `Customers save ${formatPrice(price - offer)} (${Math.round(
-        ((price - offer) / price) * 100
-      )}% off)`,
+      text: `Price after discount: ${formatPrice(finalOffer)} (Save ${formatPrice(saved)})`,
     };
-  }, [formData.price, formData.offerPrice]);
+  }, [formData.price, discountPercent]);
 
   /* =========================================================
       FORM INPUT
@@ -222,10 +226,59 @@ const BookPosting = () => {
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
 
+    if (name === "price") {
+      const nextPrice = Number(value);
+      setFormData((prev) => {
+        const next = { ...prev, price: value };
+        const pct = Number(discountPercent);
+        if (discountPercent !== "" && nextPrice > 0 && pct > 0 && pct < 100) {
+          next.offerPrice = String(Math.round(nextPrice * (1 - pct / 100)));
+        }
+        return next;
+      });
+      return;
+    }
+
+    if (name === "offerPrice") {
+      const price = Number(formData.price);
+      const offer = Number(value);
+      if (value === "") {
+        setDiscountPercent("");
+      } else if (price > 0 && offer >= 0 && offer < price) {
+        setDiscountPercent(String(Math.round(((price - offer) / price) * 100)));
+      } else {
+        setDiscountPercent("");
+      }
+      setFormData((prev) => ({ ...prev, offerPrice: value }));
+      return;
+    }
+
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+  };
+
+  const handleDiscountPercentChange = (rawVal) => {
+    if (rawVal === "") {
+      setDiscountPercent("");
+      setFormData((prev) => ({ ...prev, offerPrice: "" }));
+      return;
+    }
+
+    const clamped = Math.max(0, Math.min(99, Number(rawVal)));
+    if (Number.isNaN(clamped)) return;
+
+    const pctStr = String(clamped);
+    setDiscountPercent(pctStr);
+
+    const price = Number(formData.price);
+    if (price > 0 && clamped > 0) {
+      const computedOffer = Math.round(price * (1 - clamped / 100));
+      setFormData((prev) => ({ ...prev, offerPrice: String(computedOffer) }));
+    } else if (clamped === 0) {
+      setFormData((prev) => ({ ...prev, offerPrice: "" }));
+    }
   };
 
   /* =========================================================
@@ -290,6 +343,7 @@ const BookPosting = () => {
 
   const resetForm = () => {
     setFormData(emptyForm);
+    setDiscountPercent("");
     setSelectedImages([]);
     setEditingId(null);
     editHandledRef.current = null;
@@ -340,7 +394,11 @@ const BookPosting = () => {
         author: formData.author.trim(),
         category: formData.category,
         price: Number(formData.price),
-        offerPrice: formData.offerPrice ? Number(formData.offerPrice) : null,
+        offerPrice:
+          formData.offerPrice !== "" && formData.offerPrice !== null
+            ? Number(formData.offerPrice)
+            : null,
+        discountPercent: discountPercent !== "" ? Number(discountPercent) : 0,
         stock: Number(formData.stock),
         status: formData.status ? "Published" : "Draft",
         featured: formData.featured,
@@ -380,6 +438,14 @@ const BookPosting = () => {
     if (!book) return;
     const bId = book.id || book._id;
     setEditingId(bId);
+
+    const initPrice = Number(book.price);
+    const initOffer = Number(book.offerPrice);
+    if (initPrice > 0 && initOffer > 0 && initOffer < initPrice) {
+      setDiscountPercent(String(Math.round(((initPrice - initOffer) / initPrice) * 100)));
+    } else {
+      setDiscountPercent("");
+    }
 
     setFormData({
       title: book.title || "",
@@ -980,18 +1046,20 @@ const BookPosting = () => {
           {/* ROW 2 */}
           <div className="BookPosting-formGrid">
             <div className="BookPosting-field">
-              <label>Discount on Offer (₹)</label>
+              <label>Discount (%)</label>
 
-              <div className="BookPosting-inputIcon">
+              <div className="BookPosting-inputIcon BookPosting-percentBox">
                 <FaTag />
                 <input
                   type="number"
                   min="0"
-                  name="offerPrice"
-                  value={formData.offerPrice}
-                  onChange={handleInputChange}
-                  placeholder="Offer price e.g. 399"
+                  max="99"
+                  name="discountPercent"
+                  value={discountPercent}
+                  onChange={(e) => handleDiscountPercentChange(e.target.value)}
+                  placeholder="e.g. 10"
                 />
+                <span className="BookPosting-percentBadge">%</span>
               </div>
 
               <small
@@ -1004,7 +1072,7 @@ const BookPosting = () => {
               >
                 {offerPreview
                   ? offerPreview.text
-                  : "Leave empty if there is no offer."}
+                  : "Leave empty if there is no discount."}
               </small>
             </div>
 

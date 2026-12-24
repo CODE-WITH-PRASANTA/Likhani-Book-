@@ -383,6 +383,7 @@ exports.createBookPosting = async (req, res) => {
       category,
       price,
       offerPrice,
+      discountPercent,
       stock = 0,
       status = "Published",
       featured = false,
@@ -413,6 +414,37 @@ exports.createBookPosting = async (req, res) => {
       if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
       galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({ success: false, message: "Please provide a valid price." });
+    }
+
+    // Validate & synchronize offerPrice and discountPercent
+    let finalOfferPrice = null;
+    let finalDiscountPercent = 0;
+
+    if (offerPrice !== undefined && offerPrice !== null && offerPrice !== "") {
+      const numericOffer = Number(offerPrice);
+      if (isNaN(numericOffer) || numericOffer < 0 || numericOffer >= numericPrice) {
+        if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+        galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
+        return res.status(400).json({
+          success: false,
+          message: "Offer price must be a non-negative number lower than the book price.",
+        });
+      }
+      finalOfferPrice = numericOffer;
+      finalDiscountPercent =
+        numericPrice > 0 ? Math.round(((numericPrice - numericOffer) / numericPrice) * 100) : 0;
+    } else if (discountPercent !== undefined && discountPercent !== null && discountPercent !== "" && Number(discountPercent) > 0) {
+      const numericPct = Number(discountPercent);
+      if (isNaN(numericPct) || numericPct < 0 || numericPct >= 100) {
+        if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+        galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
+        return res.status(400).json({
+          success: false,
+          message: "Discount percentage must be between 0 and 99.",
+        });
+      }
+      finalDiscountPercent = Math.round(numericPct);
+      finalOfferPrice = Math.round(numericPrice * (1 - finalDiscountPercent / 100));
     }
 
     // Determine primary cover image
@@ -449,7 +481,8 @@ exports.createBookPosting = async (req, res) => {
       author: author.trim(),
       category: category.trim(),
       price: numericPrice,
-      offerPrice: offerPrice ? Number(offerPrice) : null,
+      offerPrice: finalOfferPrice,
+      discountPercent: finalDiscountPercent,
       stock: numericStock,
       status: calculatedStatus,
       featured: featured === true || featured === "true",
@@ -524,8 +557,44 @@ exports.updateBookPosting = async (req, res) => {
     }
 
     if (updateData.price !== undefined) updateData.price = Number(updateData.price);
+    const effectivePrice = updateData.price !== undefined ? updateData.price : Number(existing.price);
+
     if (updateData.offerPrice !== undefined) {
-      updateData.offerPrice = updateData.offerPrice ? Number(updateData.offerPrice) : null;
+      if (updateData.offerPrice === null || updateData.offerPrice === "") {
+        updateData.offerPrice = null;
+        updateData.discountPercent = 0;
+      } else {
+        const numericOffer = Number(updateData.offerPrice);
+        if (isNaN(numericOffer) || numericOffer < 0 || numericOffer >= effectivePrice) {
+          if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+          galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
+          return res.status(400).json({
+            success: false,
+            message: "Offer price must be a non-negative number lower than the book price.",
+          });
+        }
+        updateData.offerPrice = numericOffer;
+        updateData.discountPercent =
+          effectivePrice > 0
+            ? Math.round(((effectivePrice - numericOffer) / effectivePrice) * 100)
+            : 0;
+      }
+    } else if (updateData.discountPercent !== undefined) {
+      const numericPct = Number(updateData.discountPercent);
+      if (updateData.discountPercent === null || updateData.discountPercent === "" || numericPct === 0) {
+        updateData.discountPercent = 0;
+        updateData.offerPrice = null;
+      } else if (isNaN(numericPct) || numericPct < 0 || numericPct >= 100) {
+        if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+        galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
+        return res.status(400).json({
+          success: false,
+          message: "Discount percentage must be between 0 and 99.",
+        });
+      } else {
+        updateData.discountPercent = Math.round(numericPct);
+        updateData.offerPrice = Math.round(effectivePrice * (1 - updateData.discountPercent / 100));
+      }
     }
 
     if (updateData.stock !== undefined) {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Editor } from "@tinymce/tinymce-react";
 import {
   Search,
   Plus,
@@ -1267,13 +1268,44 @@ const Books = () => {
               {/* DESCRIPTION */}
               <div className="Books__field">
                 <label>Description</label>
-                <textarea
-                  name="description"
-                  rows="4"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  placeholder="Provide a detailed description of the book..."
-                />
+                <div className="Books__editorWrapper">
+                  <Editor
+                    apiKey="czj65v9x2uy3y9jz7l7xmjpm3hnnass9rwcy9zhzx46lxpis"
+                    value={formData.description || ""}
+                    onEditorChange={(content) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: content,
+                      }))
+                    }
+                    init={{
+                      height: 240,
+                      menubar: false,
+                      branding: false,
+                      resize: true,
+                      plugins: [
+                        "advlist",
+                        "autolink",
+                        "lists",
+                        "link",
+                        "charmap",
+                        "preview",
+                        "searchreplace",
+                        "visualblocks",
+                        "code",
+                        "fullscreen",
+                        "table",
+                        "wordcount",
+                      ],
+                      toolbar:
+                        "undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright | bullist numlist outdent indent | link table | blockquote code | removeformat",
+                      content_style:
+                        "body { font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; font-size: 13.5px; line-height: 1.65; color: #1e293b; padding: 10px; }",
+                      placeholder:
+                        "Provide a detailed description of the book...",
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="Books__modalFooter">
@@ -1376,7 +1408,14 @@ const Books = () => {
                 {selectedBook.description && (
                   <div className="Books__viewDescription">
                     <label>Description</label>
-                    <p>{selectedBook.description}</p>
+                    {/<[a-z][\s\S]*>/i.test(selectedBook.description) ? (
+                      <div
+                        className="Books__viewDescriptionRich"
+                        dangerouslySetInnerHTML={{ __html: selectedBook.description }}
+                      />
+                    ) : (
+                      <p>{selectedBook.description}</p>
+                    )}
                   </div>
                 )}
               </div>

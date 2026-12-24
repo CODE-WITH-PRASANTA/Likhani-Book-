@@ -35,6 +35,12 @@ const bookPostingSchema = new mongoose.Schema(
       default: null,
       min: [0, "Offer price cannot be negative"],
     },
+    discountPercent: {
+      type: Number,
+      default: 0,
+      min: [0, "Discount percentage cannot be negative"],
+      max: [99, "Discount percentage cannot exceed 99"],
+    },
     stock: {
       type: Number,
       required: [true, "Stock is required"],

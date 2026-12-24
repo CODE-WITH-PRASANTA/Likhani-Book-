@@ -1993,6 +1993,12 @@
   background: #ffebe9;
 }
 
+.Books__editorWrapper {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d0d5dd;
+}
+
 .Books__viewDescription {
   margin: 13px 0 18px;
 
@@ -2001,6 +2007,22 @@
   font-size: 12px;
 
   line-height: 1.65;
+}
+
+.Books__viewDescriptionRich {
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.Books__viewDescriptionRich p {
+  margin: 0 0 8px;
+}
+
+.Books__viewDescriptionRich ul,
+.Books__viewDescriptionRich ol {
+  margin: 6px 0 8px 18px;
+  padding: 0;
 }
 
 .Books__viewDetails {
