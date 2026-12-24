@@ -8,7 +8,7 @@ import {
   FaBookmark,
   FaClock,
 } from 'react-icons/fa';
-import API, { IMG_URL } from '../../api/axios';
+import API, { resolveMediaUrl } from '../../api/axios';
 import './HomeNews.css';
 
 const AUTOPLAY_MS = 5000;
@@ -79,11 +79,10 @@ const HomeNews = ({ onSelectArticle }) => {
               description,
               readTime,
               tags,
-              image: b.image
-                ? b.image.startsWith('http') || b.image.startsWith('data:')
-                  ? b.image
-                  : `${IMG_URL}${b.image.startsWith('/') ? '' : '/'}${b.image}`
-                : 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=85',
+              image: resolveMediaUrl(
+                b.image,
+                'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=85'
+              ),
               href: `/blog/${b.slug || b._id}`,
             };
           });

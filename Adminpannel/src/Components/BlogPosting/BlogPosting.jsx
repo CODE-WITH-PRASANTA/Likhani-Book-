@@ -21,20 +21,14 @@ import {
   FiLayers,
   FiGlobe
 } from 'react-icons/fi';
-import API, { BASE_URL } from '../../api/axios';
+import API, { resolveMediaUrl } from '../../api/axios';
 import './BlogPosting.css';
 
 const getImageUrl = (imagePath) => {
-  if (!imagePath)
-    return 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=500';
-  if (
-    imagePath.startsWith('http://') ||
-    imagePath.startsWith('https://') ||
-    imagePath.startsWith('blob:') ||
-    imagePath.startsWith('data:')
-  )
-    return imagePath;
-  return `${BASE_URL}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+  return resolveMediaUrl(
+    imagePath,
+    'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=500'
+  );
 };
 
 const SUGGESTED_TAGS = [

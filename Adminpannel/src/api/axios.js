@@ -3,7 +3,30 @@ import axios from "axios";
 export const BASE_URL =
   import.meta.env.VITE_BASE_URL || "http://localhost:5000";
 
-export const IMG_URL = BASE_URL;
+export const R2_PUBLIC_URL = (
+  import.meta.env.VITE_R2_PUBLIC_URL ||
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev"
+).replace(/\/+$/, "");
+
+export const IMG_URL = R2_PUBLIC_URL;
+
+export const resolveMediaUrl = (rawPath, fallback = "") => {
+  if (!rawPath || typeof rawPath !== "string") return fallback;
+  const trimmed = rawPath.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return trimmed;
+
+  const localhostMatch = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.+)$/i);
+  if (localhostMatch) {
+    return `${R2_PUBLIC_URL}${localhostMatch[1]}`;
+  }
+
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+
+  return `${R2_PUBLIC_URL}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
+};
 
 /* =========================================================
    AUTH STORAGE UTILITIES

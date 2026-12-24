@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import API, { IMG_URL } from '../../api/axios';
+import API, { resolveMediaUrl } from '../../api/axios';
 import './Coustmerfeedback.css';
 
 const Coustmerfeedback = () => {
@@ -22,13 +22,12 @@ const Coustmerfeedback = () => {
 
         if (res.data?.success && res.data.data?.length > 0) {
           const backendReviews = res.data.data.map((r, index) => {
-            const avatar = r.userImage && r.userImage.trim()
-              ? (r.userImage.startsWith('http') ? r.userImage : `${IMG_URL}${r.userImage.startsWith('/') ? '' : '/'}${r.userImage}`)
-              : `https://ui-avatars.com/api/?name=${encodeURIComponent(r.user || 'Reader')}&background=eaf3ff&color=1674e8&bold=true`;
+            const avatar = resolveMediaUrl(
+              r.userImage,
+              `https://ui-avatars.com/api/?name=${encodeURIComponent(r.user || 'Reader')}&background=eaf3ff&color=1674e8&bold=true`
+            );
 
-            const bookCover = r.bookImage && r.bookImage.trim()
-              ? (r.bookImage.startsWith('http') ? r.bookImage : `${IMG_URL}${r.bookImage.startsWith('/') ? '' : '/'}${r.bookImage}`)
-              : null;
+            const bookCover = resolveMediaUrl(r.bookImage, null);
 
             return {
               id: r._id || r.id || `rev-${index}`,

@@ -12,7 +12,7 @@ import {
   FaArrowRight,
   FaArrowLeft,
 } from 'react-icons/fa'
-import API, { IMG_URL } from '../../api/axios'
+import API, { resolveMediaUrl } from '../../api/axios'
 import './BlogDetailsCard.css'
 
 // Fallback assets
@@ -50,11 +50,7 @@ const BlogDetailsCard = () => {
 
   // Helper to resolve image URLs
   const getImageUrl = (imgPath, fallback = mainHeroImg) => {
-    if (!imgPath) return fallback
-    if (imgPath.startsWith('http://') || imgPath.startsWith('https://') || imgPath.startsWith('data:')) {
-      return imgPath
-    }
-    return `${IMG_URL}${imgPath.startsWith('/') ? '' : '/'}${imgPath}`
+    return resolveMediaUrl(imgPath, fallback)
   }
 
   // Format date helper

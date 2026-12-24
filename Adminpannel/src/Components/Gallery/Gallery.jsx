@@ -23,7 +23,7 @@ import {
   FiGrid,
   FiLoader,
 } from "react-icons/fi";
-import API, { BASE_URL } from "../../api/axios";
+import API, { resolveMediaUrl } from "../../api/axios";
 import "./Gallery.css";
 
 const FALLBACK_IMAGE =
@@ -40,16 +40,7 @@ const DEFAULT_CATEGORIES = [
 const ITEMS_PER_PAGE = 8;
 
 const getImageUrl = (path) => {
-  if (!path) return FALLBACK_IMAGE;
-  if (
-    path.startsWith("blob:") ||
-    path.startsWith("http://") ||
-    path.startsWith("https://") ||
-    path.startsWith("data:")
-  ) {
-    return path;
-  }
-  return `${BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  return resolveMediaUrl(path, FALLBACK_IMAGE);
 };
 
 const Gallery = () => {

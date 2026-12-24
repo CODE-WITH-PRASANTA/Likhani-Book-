@@ -134,8 +134,8 @@ exports.createTestimonial = async (req, res) => {
     } = req.body || {};
 
     if (!clientName?.trim() || !designation?.trim() || !message?.trim()) {
-      if (logoFile) safeDeleteUploadFile(logoFile.filename);
-      if (profileFile) safeDeleteUploadFile(profileFile.filename);
+      if (logoFile) safeDeleteUploadFile(logoFile.r2Url || logoFile.r2Key);
+      if (profileFile) safeDeleteUploadFile(profileFile.r2Url || profileFile.r2Key);
       return res.status(400).json({
         success: false,
         message: "Client name, designation, and message are required fields.",
@@ -147,7 +147,7 @@ exports.createTestimonial = async (req, res) => {
     if (logoFile) {
       logoPath = await convertFileToWebp(logoFile);
     } else if (logo && typeof logo === "string" && logo.startsWith("data:")) {
-      logoPath = await saveBase64Image(logo);
+      logoPath = await saveBase64Image(logo, "testimonial");
     } else if (logo && typeof logo === "string") {
       logoPath = logo.trim();
     }
@@ -157,7 +157,7 @@ exports.createTestimonial = async (req, res) => {
     if (profileFile) {
       profileImagePath = await convertFileToWebp(profileFile);
     } else if (profileImage && typeof profileImage === "string" && profileImage.startsWith("data:")) {
-      profileImagePath = await saveBase64Image(profileImage);
+      profileImagePath = await saveBase64Image(profileImage, "testimonial");
     } else if (profileImage && typeof profileImage === "string") {
       profileImagePath = profileImage.trim();
     }
@@ -182,8 +182,8 @@ exports.createTestimonial = async (req, res) => {
       data: testimonial,
     });
   } catch (error) {
-    if (logoFile) safeDeleteUploadFile(logoFile.filename);
-    if (profileFile) safeDeleteUploadFile(profileFile.filename);
+    if (logoFile) safeDeleteUploadFile(logoFile.r2Url || logoFile.r2Key);
+    if (profileFile) safeDeleteUploadFile(profileFile.r2Url || profileFile.r2Key);
     console.error("CREATE TESTIMONIAL ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -200,16 +200,16 @@ exports.updateTestimonial = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (logoFile) safeDeleteUploadFile(logoFile.filename);
-      if (profileFile) safeDeleteUploadFile(profileFile.filename);
+      if (logoFile) safeDeleteUploadFile(logoFile.r2Url || logoFile.r2Key);
+      if (profileFile) safeDeleteUploadFile(profileFile.r2Url || profileFile.r2Key);
       return res.status(400).json({ success: false, message: "Invalid testimonial ID format" });
     }
 
     const existing = await Testimonial.findById(id);
 
     if (!existing) {
-      if (logoFile) safeDeleteUploadFile(logoFile.filename);
-      if (profileFile) safeDeleteUploadFile(profileFile.filename);
+      if (logoFile) safeDeleteUploadFile(logoFile.r2Url || logoFile.r2Key);
+      if (profileFile) safeDeleteUploadFile(profileFile.r2Url || profileFile.r2Key);
       return res.status(404).json({ success: false, message: "Testimonial not found" });
     }
 
@@ -224,7 +224,7 @@ exports.updateTestimonial = async (req, res) => {
       updateData.logo = await convertFileToWebp(logoFile);
     } else if (req.body.logo && typeof req.body.logo === "string" && req.body.logo.startsWith("data:")) {
       safeDeleteUploadFile(existing.logo);
-      updateData.logo = await saveBase64Image(req.body.logo);
+      updateData.logo = await saveBase64Image(req.body.logo, "testimonial");
     }
 
     // Process new profile image
@@ -233,7 +233,7 @@ exports.updateTestimonial = async (req, res) => {
       updateData.profileImage = await convertFileToWebp(profileFile);
     } else if (req.body.profileImage && typeof req.body.profileImage === "string" && req.body.profileImage.startsWith("data:")) {
       safeDeleteUploadFile(existing.profileImage);
-      updateData.profileImage = await saveBase64Image(req.body.profileImage);
+      updateData.profileImage = await saveBase64Image(req.body.profileImage, "testimonial");
     }
 
     const updated = await Testimonial.findByIdAndUpdate(id, updateData, {
@@ -247,8 +247,8 @@ exports.updateTestimonial = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    if (logoFile) safeDeleteUploadFile(logoFile.filename);
-    if (profileFile) safeDeleteUploadFile(profileFile.filename);
+    if (logoFile) safeDeleteUploadFile(logoFile.r2Url || logoFile.r2Key);
+    if (profileFile) safeDeleteUploadFile(profileFile.r2Url || profileFile.r2Key);
     console.error("UPDATE TESTIMONIAL ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }

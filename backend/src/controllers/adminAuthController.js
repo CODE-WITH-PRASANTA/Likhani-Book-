@@ -485,7 +485,7 @@ exports.updateAdminProfile = async (req, res) => {
         (req.files.avatar && req.files.avatar[0]) ||
         (req.files.profileImage && req.files.profileImage[0]);
       if (uploadedFile) {
-        admin.avatar = `/uploads/${uploadedFile.filename}`;
+        admin.avatar = uploadedFile.r2Url || uploadedFile.url;
       }
     } else if (req.body.avatar && req.body.avatar.trim()) {
       admin.avatar = req.body.avatar.trim();

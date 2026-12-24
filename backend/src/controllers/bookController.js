@@ -177,8 +177,8 @@ exports.createBook = async (req, res) => {
     } = req.body || {};
 
     if (!title?.trim() || !author?.trim() || !category?.trim() || price === undefined || price === "") {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({
         success: false,
         message: "Title, author, category, and price are required.",
@@ -189,19 +189,19 @@ exports.createBook = async (req, res) => {
     const numericStock = Math.max(Number(stock) || 0, 0);
 
     if (isNaN(numericPrice) || numericPrice < 0) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({ success: false, message: "Please provide a valid price." });
     }
 
     // Determine primary image
     let primaryImage = textImage.trim();
     if (imageFile) {
-      primaryImage = `/uploads/${imageFile.filename}`;
+      primaryImage = imageFile.r2Url || imageFile.url;
     }
 
     // Gallery images
-    const imagesArray = galleryFiles.map((f) => `/uploads/${f.filename}`);
+    const imagesArray = galleryFiles.map((f) => f.r2Url || f.url).filter(Boolean);
     if (primaryImage && !imagesArray.includes(primaryImage)) {
       imagesArray.unshift(primaryImage);
     }
@@ -233,8 +233,8 @@ exports.createBook = async (req, res) => {
       data: book,
     });
   } catch (error) {
-    if (imageFile) safeDeleteUploadFile(imageFile.filename);
-    galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+    if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+    galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
     console.error("CREATE BOOK ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
@@ -251,15 +251,15 @@ exports.updateBook = async (req, res) => {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(400).json({ success: false, message: "Invalid book ID format" });
     }
 
     const existing = await Book.findById(id);
     if (!existing) {
-      if (imageFile) safeDeleteUploadFile(imageFile.filename);
-      galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+      if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+      galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
       return res.status(404).json({ success: false, message: "Book not found" });
     }
 
@@ -292,12 +292,12 @@ exports.updateBook = async (req, res) => {
     // Handle new primary image upload
     if (imageFile) {
       safeDeleteUploadFile(existing.image);
-      updateData.image = `/uploads/${imageFile.filename}`;
+      updateData.image = imageFile.r2Url || imageFile.url;
     }
 
     // Handle new gallery images upload
     if (galleryFiles.length > 0) {
-      const newImages = galleryFiles.map((f) => `/uploads/${f.filename}`);
+      const newImages = galleryFiles.map((f) => f.r2Url || f.url).filter(Boolean);
       updateData.images = [...(existing.images || []), ...newImages];
     }
 
@@ -312,8 +312,8 @@ exports.updateBook = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    if (imageFile) safeDeleteUploadFile(imageFile.filename);
-    galleryFiles.forEach((f) => safeDeleteUploadFile(f.filename));
+    if (imageFile) safeDeleteUploadFile(imageFile.r2Url || imageFile.r2Key);
+    galleryFiles.forEach((f) => safeDeleteUploadFile(f.r2Url || f.r2Key));
     console.error("UPDATE BOOK ERROR:", error);
     res.status(400).json({ success: false, message: error.message });
   }
