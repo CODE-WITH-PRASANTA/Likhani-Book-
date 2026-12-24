@@ -12,7 +12,7 @@ import {
   FaLightbulb,
 } from 'react-icons/fa';
 import bookStackImg from "../../assets/Bookhome.webp";
-import readerGirlImg from "../../assets/homepage.png";
+import readerGirlImg from "../../assets/homepage.webp";
 import './HeroSection.css';
 
 const TOPICS = [
