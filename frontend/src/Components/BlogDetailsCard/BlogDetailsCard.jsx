@@ -15,11 +15,12 @@ import {
 import API, { resolveMediaUrl } from '../../api/axios'
 import './BlogDetailsCard.css'
 
-// Fallback assets
-import mainHeroImg from '../../assets/16.webp'
-import recentPost1 from '../../assets/11.webp'
-import recentPost2 from '../../assets/12.webp'
-import recentPost3 from '../../assets/13.webp'
+// R2 CDN fallback assets
+const R2_BASE = 'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets'
+const mainHeroImg = `${R2_BASE}/16.webp`
+const recentPost1 = `${R2_BASE}/11.webp`
+const recentPost2 = `${R2_BASE}/12.webp`
+const recentPost3 = `${R2_BASE}/13.webp`
 
 const BlogDetailsCard = () => {
   const { slug } = useParams()

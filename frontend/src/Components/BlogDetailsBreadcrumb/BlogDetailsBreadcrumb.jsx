@@ -2,8 +2,11 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { FaChevronRight } from 'react-icons/fa'
 import './BlogDetailsBreadcrumb.css'
-import bgImage from '../../assets/likhani.webp'
 
+
+const BG_IMAGE =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/likhani.webp'
+  
 const BlogDetailsBreadcrumb = ({ title = 'Blog Details' }) => {
   return (
     <section 

@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import { FaPlay, FaTimes } from 'react-icons/fa'
 import './Thebookel.css'
-import aboutImage from '../../assets/about.png' // अपनी इमेज का पाथ यहाँ सेट करें
+
+const ABOUT_IMG =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/about%20(2).webp'
 
 const Thebookel = () => {
   const [isVideoOpen, setIsVideoOpen] = useState(false)
@@ -14,7 +16,7 @@ const Thebookel = () => {
           <div className="thebookel-media-col">
             <div className="thebookel-image-card">
               <img
-                src={aboutImage}
+                src={ABOUT_IMG}
                 alt="Woman reading book on couch"
                 className="thebookel-image"
               />

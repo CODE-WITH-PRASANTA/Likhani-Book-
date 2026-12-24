@@ -1,16 +1,15 @@
 import React from 'react';
 import './Discount.css';
 
-
-import booksBannerImg from '../../assets/book-shape.png'; 
-import studentGirlImg from '../../assets/madhu-babu.png';  
+const BOOKS_BANNER_IMG =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/book-shape.webp';
+const STUDENT_GIRL_IMG =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/madhu-babu.webp';
 
 const Discount = () => {
   return (
     <section className="discount-banner-wrapper">
       <div className="discount-container">
-        
-       
         <div className="bg-decorations">
           <span className="star star-1">✦</span>
           <span className="star star-2">✦</span>
@@ -28,19 +27,21 @@ const Discount = () => {
 
         {/* बायाँ भाग: बुक्स इमेज */}
         <div className="discount-left-books">
-          <img 
-            src={booksBannerImg} 
-            alt="Books Collection" 
-            className="books-img" 
+          <img
+            src={BOOKS_BANNER_IMG}
+            alt="Books Collection"
+            className="books-img"
           />
         </div>
 
         {/* मध्य भाग: टेक्स्ट और बटन */}
         <div className="discount-center-content">
           <h2 className="discount-title">
-            Get 25% Discount In All<br />Kind Of Super Selling
+            Get 25% Discount In All
+            <br />
+            Kind Of Super Selling
           </h2>
-          
+
           <button className="shop-now-btn">
             <span className="btn-text">
               Shop Now <span className="arrow">→</span>
@@ -50,13 +51,12 @@ const Discount = () => {
 
         {/* दायाँ भाग: फ्लोटिंग गर्ल इमेज */}
         <div className="discount-right-girl">
-          <img 
-            src={studentGirlImg} 
-            alt="Student Girl with Books" 
-            className="girl-img floating-animation" 
+          <img
+            src={STUDENT_GIRL_IMG}
+            alt="Student Girl with Books"
+            className="girl-img floating-animation"
           />
         </div>
-
       </div>
     </section>
   );

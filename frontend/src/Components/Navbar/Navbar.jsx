@@ -3,9 +3,12 @@ import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useShopStore, syncWithCatalog } from "../ShopMain/useShopStore";
 import API, { resolveMediaUrl } from "../../api/axios";
-import defaultBookImg from "../../assets/05.webp";
-import logo from "../../assets/booklogo.webp";
 import "./Navbar.css";
+
+const DEFAULT_BOOK_IMG =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/05.webp";
+const LOGO_IMG =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/booklogo.webp";
 
 const formatPrice = (value) =>
   value != null ? `₹${Number(value).toLocaleString("en-IN")}` : "";
@@ -21,7 +24,7 @@ const navItems = [
 
 /* =========================================
    BOOK CATEGORIES
-   - Dynamically fetched from backend database only
+- Dynamically fetched from backend database only
 ========================================= */
 const slugify = (text) =>
   String(text || "")
@@ -147,7 +150,7 @@ const Navbar = () => {
                 price: b.offerPrice || b.price,
                 oldPrice: b.offerPrice && b.price > b.offerPrice ? b.price : null,
                 category: b.category || "General",
-                image: resolveMediaUrl(b.image, defaultBookImg),
+                image: resolveMediaUrl(b.image, DEFAULT_BOOK_IMG),
               });
             }
           }
@@ -274,7 +277,7 @@ const Navbar = () => {
   // Always start on the first category when the dropdown opens
   useEffect(() => {
     if (isCatOpen && categories.length > 0) setActiveCat(categories[0].slug);
-  }, [isCatOpen]);
+  }, [isCatOpen, categories]);
 
   // Lock background scroll when mobile drawer is opened
   useEffect(() => {
@@ -524,7 +527,7 @@ const Navbar = () => {
               aria-label="Bookle Home"
             >
               <img
-                src={logo}
+                src={LOGO_IMG}
                 alt="Bookle Logo"
                 className="nav-brand-img"
                 width="140"

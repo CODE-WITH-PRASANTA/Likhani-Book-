@@ -13,9 +13,11 @@ import { fetchTopSellingBooks, fetchAllCatalogBooks } from "../../api/booksServi
 import { addToCart as addShopToCart, useShopStore } from "../ShopMain/useShopStore";
 import { slugify } from "../ShopMain/ShopMain";
 
-// Two separate images (adjust relative paths or use public paths like "/assets/..." if located in public/)
-import fakirMohanImg1 from "../../assets/fakir mohan.jpg";
-import fakirMohanImg2 from "../../assets/pratibha ray.jpg";
+// R2 CDN author images
+const FAKIR_MOHAN_IMG =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/fakir%20mohan.webp";
+const PRATIBHA_RAY_IMG =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/pratibha%20ray.webp";
 
 const BookleBook = () => {
   const navigate = useNavigate();
@@ -441,7 +443,7 @@ const BookleBook = () => {
 
             <div className="bookle-book__sidebar-illustration">
               <img
-                src={fakirMohanImg1}
+                src={FAKIR_MOHAN_IMG}
                 alt="Fakir Mohan Senapati"
                 className="bookle-book__sidebar-person"
                 loading="lazy"
@@ -489,8 +491,8 @@ const BookleBook = () => {
 
           <div className="bookle-book__promo-right-person">
             <img
-              src={fakirMohanImg2}
-              alt="Fakir Mohan Senapati"
+              src={PRATIBHA_RAY_IMG}
+              alt="Pratibha Ray"
               className="bookle-book__promo-person-img"
               loading="lazy"
             />

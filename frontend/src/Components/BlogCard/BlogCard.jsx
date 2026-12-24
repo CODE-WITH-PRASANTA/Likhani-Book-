@@ -4,13 +4,14 @@ import { FaCalendarAlt, FaUser, FaArrowRight, FaBookOpen, FaTimes } from 'react-
 import API, { resolveMediaUrl } from '../../api/axios'
 import './BlogCard.css'
 
-// Fallback images
-import defaultImg1 from '../../assets/05.webp'
-import defaultImg2 from '../../assets/06.webp'
-import defaultImg3 from '../../assets/07.webp'
-import defaultImg4 from '../../assets/08.webp'
-
-const fallbackImages = [defaultImg1, defaultImg2, defaultImg3, defaultImg4]
+// R2 CDN fallback images
+const R2_BASE = 'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets'
+const fallbackImages = [
+  `${R2_BASE}/05.webp`,
+  `${R2_BASE}/06.webp`,
+  `${R2_BASE}/07.webp`,
+  `${R2_BASE}/08.webp`,
+]
 
 const BlogCard = () => {
   const [searchParams, setSearchParams] = useSearchParams()

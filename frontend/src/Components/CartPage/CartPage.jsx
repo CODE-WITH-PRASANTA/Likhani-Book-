@@ -8,10 +8,11 @@ import { RxCross2 } from 'react-icons/rx';
 import { FiMinus, FiPlus } from 'react-icons/fi';
 import { IoChevronUp } from 'react-icons/io5';
 
-// Product Image imports (Replace paths with your actual asset locations)
-import bookImg1 from "../../assets/b1.png";
-import bookImg2 from "../../assets/b2.png";
-import bookImg3 from "../../assets/b3.png";
+// R2 CDN product images
+const R2_BASE = 'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets';
+const bookImg1 = `${R2_BASE}/b1.webp`;
+const bookImg2 = `${R2_BASE}/b2.webp`;
+const bookImg3 = `${R2_BASE}/b3.webp`;
 
 const initialCart = [
   {
@@ -58,7 +59,7 @@ const CartPage = () => {
 
   // Remove Item
   const removeItem = (id) => {
-    setCartItems(prev => prev.filter((item) => item.id !== id));
+    setCartItems((prev) => prev.filter((item) => item.id !== id));
   };
 
   // Scroll to Top
@@ -74,7 +75,7 @@ const CartPage = () => {
 
   const handleProceedToCheckout = () => {
     if (!cartItems.length) {
-      alert("Your cart is empty.");
+      alert('Your cart is empty.');
       return;
     }
     if (!isAuthenticated) {

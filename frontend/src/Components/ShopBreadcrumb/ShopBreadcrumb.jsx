@@ -1,7 +1,9 @@
 import React from 'react'
 import { FaChevronRight } from 'react-icons/fa'
 import './ShopBreadcrumb.css'
-import bgImage from '../../assets/likhani.webp' // Adjust the image path as needed
+
+const BG_IMAGE =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/likhani.webp'
 
 const ShopBreadcrumb = () => {
   return (

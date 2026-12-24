@@ -3,14 +3,15 @@ import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
 import "./WishlistBreadcrumb.css";
 
-import bgImage from "../../assets/aboutbreadcrumb.webp";
+const BG_IMAGE =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/aboutbreadcrumb.webp";
 
 const WishlistBreadcrumb = () => {
   return (
     <section
       className="wishlist-breadcrumb"
       style={{
-        backgroundImage: `url(${bgImage})`,
+        backgroundImage: `url(${BG_IMAGE})`,
       }}
     >
       {/* Overlay */}

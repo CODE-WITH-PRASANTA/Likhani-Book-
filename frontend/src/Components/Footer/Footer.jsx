@@ -1,8 +1,9 @@
-
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "./Footer.css";
-import logoImg from "../../assets/booklogo.webp";
+
+const LOGO_IMG =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/booklogo.webp";
 
 import {
   FiPhoneCall,
@@ -206,7 +207,7 @@ const Footer = () => {
           <div className="footer-col footer-brand-col">
             <Link to="/" className="footer-brand-header" aria-label="Lekhani Home">
               <img
-                src={logoImg}
+                src={LOGO_IMG}
                 alt="Lekhani emblem"
                 className="footer-brand-logo-img"
                 onError={(e) => {
@@ -223,7 +224,7 @@ const Footer = () => {
             </Link>
 
             <p className="footer-brand-description">
-              Discover books by renowned Odia authors and celebrate 
+              Discover books by renowned Odia authors and celebrate
               the rich literary heritage of Odisha.
             </p>
 

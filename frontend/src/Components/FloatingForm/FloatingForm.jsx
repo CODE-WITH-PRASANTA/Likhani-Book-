@@ -9,7 +9,8 @@ import API from "../../api/axios";
 
 import "./FloatingForm.css";
 
-import bookImage from "../../assets/booklogo.webp";
+const BOOK_IMAGE =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/booklogo.webp";
 
 const EMPTY_FORM = {
   name: "",
@@ -374,7 +375,7 @@ const FloatingForm = ({
 
               <div className="likhani-brand-logo">
                 <img
-                  src={bookImage}
+                  src={BOOK_IMAGE}
                   alt="Likhani Books"
                 />
               </div>
@@ -407,7 +408,7 @@ const FloatingForm = ({
 
               <div className="likhani-mini-image">
                 <img
-                  src={bookImage}
+                  src={BOOK_IMAGE}
                   alt="Book Logo"
                 />
               </div>

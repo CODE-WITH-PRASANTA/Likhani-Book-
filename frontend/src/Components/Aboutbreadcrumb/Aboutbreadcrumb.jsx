@@ -1,7 +1,9 @@
 import React from 'react'
 import { FaChevronRight } from 'react-icons/fa'
 import './Aboutbreadcrumb.css'
-import bgImage from '../../assets/aboutbreadcrumb.webp' 
+
+const BG_IMAGE =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/aboutbreadcrumb.webp";
 
 const AboutBreadcrumb = () => {
   return (

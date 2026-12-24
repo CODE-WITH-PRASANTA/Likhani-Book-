@@ -11,9 +11,12 @@ import {
   FaGraduationCap,
   FaLightbulb,
 } from 'react-icons/fa';
-import bookStackImg from "../../assets/Bookhome.webp";
-import readerGirlImg from "../../assets/homepage.webp";
 import './HeroSection.css';
+
+const BOOK_STACK_IMG =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/Bookhome.webp';
+const READER_GIRL_IMG =
+  'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/homepage.webp';
 
 const TOPICS = [
   { icon: FaBookOpen, title: 'Novels & Fiction', text: 'Odia, Hindi, English classics, stories and poetry' },
@@ -149,7 +152,7 @@ const HeroSection = () => {
 
           <div className="hero-section__figure">
             <img
-              src={readerGirlImg}
+              src={READER_GIRL_IMG}
               alt="Reader holding an open book"
               className="hero-section__figure-img"
               loading="eager"
@@ -158,7 +161,7 @@ const HeroSection = () => {
 
           <div className="hero-section__stack" aria-hidden="false">
             <img
-              src={bookStackImg}
+              src={BOOK_STACK_IMG}
               alt="Stack of colorful books"
               className="hero-section__stack-img"
               loading="lazy"

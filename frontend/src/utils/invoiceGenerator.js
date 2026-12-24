@@ -1,4 +1,5 @@
-import bookLogo from "../assets/booklogo.webp";
+const BOOK_LOGO =
+  "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/booklogo.webp";
 
 /**
  * Converts image URL into a base64 PNG data URL to ensure html2canvas/jsPDF
@@ -185,9 +186,9 @@ export const downloadInvoice = async (order) => {
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const fullLogoUrl =
-    bookLogo.startsWith("http") || bookLogo.startsWith("data:")
-      ? bookLogo
-      : `${origin}${bookLogo.startsWith("/") ? "" : "/"}${bookLogo}`;
+    BOOK_LOGO.startsWith("http") || BOOK_LOGO.startsWith("data:")
+      ? BOOK_LOGO
+      : `${origin}${BOOK_LOGO.startsWith("/") ? "" : "/"}${BOOK_LOGO}`;
 
   // Get Base64 PNG logo for error-free canvas rendering
   let logoDataUrl = fullLogoUrl;
