@@ -7,21 +7,26 @@ const BG_IMAGE =
 
 const ShopBreadcrumb = () => {
   return (
-    <section 
-      className="shop-breadcrumb" 
-      style={{ backgroundImage: `url(${bgImage})` }}
+    <section
+      className="shop-breadcrumb"
+      style={{ backgroundImage: `url(${BG_IMAGE})` }}
       aria-label="Shop Banner and Breadcrumb"
     >
-      {/* Optional overlay for enhanced text readability */}
       <div className="shop-breadcrumb-overlay"></div>
 
       <div className="shop-breadcrumb-container">
         <h1 className="shop-breadcrumb-title">Shop</h1>
+
         <nav className="shop-breadcrumb-nav" aria-label="breadcrumb">
           <a href="/" className="shop-breadcrumb-link">
             Home
           </a>
-          <FaChevronRight className="shop-breadcrumb-icon" aria-hidden="true" />
+
+          <FaChevronRight
+            className="shop-breadcrumb-icon"
+            aria-hidden="true"
+          />
+
           <span className="shop-breadcrumb-active" aria-current="page">
             Shop
           </span>

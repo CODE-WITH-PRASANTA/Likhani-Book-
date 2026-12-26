@@ -5,12 +5,12 @@ import "./AddToCartBreadcrumb.css";
 
 const BG_IMAGE =
   "https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/aboutbreadcrumb.webp";
-  
+
 const AddToCartBreadcrumb = () => {
   return (
     <section
       className="AddToCartBreadcrumb-section"
-      style={{ backgroundImage: `url(${bgImage})` }}
+      style={{ backgroundImage: `url(${BG_IMAGE})` }}
     >
       <div className="AddToCartBreadcrumb-container">
         <h1 className="AddToCartBreadcrumb-title">Cart</h1>
