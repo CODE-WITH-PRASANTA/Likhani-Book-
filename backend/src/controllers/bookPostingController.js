@@ -396,6 +396,7 @@ exports.createBookPosting = async (req, res) => {
       description = "",
       image: textImage = "",
       images: bodyImages,
+      existingImages,
     } = req.body || {};
 
     if (!title?.trim() || !author?.trim() || !category?.trim() || price === undefined || price === "") {
@@ -447,25 +448,46 @@ exports.createBookPosting = async (req, res) => {
       finalOfferPrice = Math.round(numericPrice * (1 - finalDiscountPercent / 100));
     }
 
-    // Determine primary cover image
-    let primaryImage = textImage ? textImage.trim() : "";
-    if (imageFile) {
-      primaryImage = await convertFileToWebp(imageFile);
-    } else if (primaryImage.startsWith("data:")) {
-      primaryImage = await saveBase64Image(primaryImage, "book");
+    // Parse existingImages if sent as JSON string or array
+    let parsedExistingImages = [];
+    if (Array.isArray(existingImages)) {
+      parsedExistingImages = existingImages.filter(Boolean);
+    } else if (typeof existingImages === "string" && existingImages.trim()) {
+      try {
+        const parsed = JSON.parse(existingImages);
+        if (Array.isArray(parsed)) parsedExistingImages = parsed.filter(Boolean);
+      } catch (e) {
+        parsedExistingImages = [existingImages.trim()];
+      }
     }
 
-    // Gallery images
-    let imagesArray = [];
+    // Gallery images (multipart files + existing URLs or base64 fallback)
+    let imagesArray = [...parsedExistingImages];
     if (galleryFiles.length > 0) {
-      imagesArray = await Promise.all(galleryFiles.map((f) => convertFileToWebp(f)));
+      const uploadedGallery = await Promise.all(galleryFiles.map((f) => convertFileToWebp(f)));
+      imagesArray = [...imagesArray, ...uploadedGallery];
     } else if (Array.isArray(bodyImages)) {
-      imagesArray = await Promise.all(
+      const mappedBodyImages = await Promise.all(
         bodyImages
           .filter(Boolean)
           .map((img) => (typeof img === "string" && img.startsWith("data:") ? saveBase64Image(img, "book") : img))
       );
+      imagesArray = [...imagesArray, ...mappedBodyImages];
     }
+
+    // Determine primary cover image without re-uploading duplicate
+    let primaryImage = textImage ? textImage.trim() : "";
+    if (imageFile) {
+      primaryImage = await convertFileToWebp(imageFile);
+    } else if (primaryImage.startsWith("data:")) {
+      // If first bodyImage is identical to primaryImage, reuse already-uploaded URL
+      if (Array.isArray(bodyImages) && bodyImages[0] === primaryImage && imagesArray[0]) {
+        primaryImage = imagesArray[0];
+      } else {
+        primaryImage = await saveBase64Image(primaryImage, "book");
+      }
+    }
+
     if (primaryImage && !imagesArray.includes(primaryImage)) {
       imagesArray.unshift(primaryImage);
     }
@@ -628,12 +650,37 @@ exports.updateBookPosting = async (req, res) => {
       updateData.image = await saveBase64Image(updateData.image, "book");
     }
 
-    // Gallery images
-    if (galleryFiles.length > 0) {
-      const newImages = await Promise.all(galleryFiles.map((f) => convertFileToWebp(f)));
-      updateData.images = newImages;
+    // Gallery images (merge kept existingImages + newly uploaded multipart files)
+    let parsedExistingImages = null;
+    if (updateData.existingImages !== undefined) {
+      if (Array.isArray(updateData.existingImages)) {
+        parsedExistingImages = updateData.existingImages.filter(Boolean);
+      } else if (typeof updateData.existingImages === "string") {
+        try {
+          const parsed = JSON.parse(updateData.existingImages);
+          parsedExistingImages = Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+        } catch (e) {
+          parsedExistingImages = updateData.existingImages.trim()
+            ? [updateData.existingImages.trim()]
+            : [];
+        }
+      }
+      delete updateData.existingImages;
+    }
+
+    if (galleryFiles.length > 0 || parsedExistingImages !== null) {
+      const baseImages =
+        parsedExistingImages !== null ? parsedExistingImages : [...(existing.images || [])];
+      const newImages =
+        galleryFiles.length > 0
+          ? await Promise.all(galleryFiles.map((f) => convertFileToWebp(f)))
+          : [];
+      updateData.images = [...baseImages, ...newImages];
+
       if (updateData.image && !updateData.images.includes(updateData.image)) {
         updateData.images.unshift(updateData.image);
+      } else if (!imageFile) {
+        updateData.image = updateData.images[0] || "";
       }
     } else if (updateData.images && Array.isArray(updateData.images)) {
       updateData.images = await Promise.all(

@@ -38,11 +38,39 @@ connectDB().then(() => {
 });
 
 /* ==============================
-   MIDDLEWARE (Open CORS End-to-End)
+   MIDDLEWARE (ENV-Driven CORS)
 ============================== */
 
+const normalizeOrigin = (url = "") => url.trim().replace(/\/+$/, "");
+
+const envCorsOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      ...envCorsOrigins,
+      normalizeOrigin(process.env.CLIENT_URL || ""),
+      normalizeOrigin(process.env.ADMIN_URL || ""),
+    ].filter(Boolean)
+  )
+);
+
+const allowAllOrigins = allowedOrigins.includes("*");
+
 const corsOptions = {
-  origin: true,
+  origin: (origin, callback) => {
+    if (!origin || allowAllOrigins) {
+      return callback(null, true);
+    }
+    const cleanOrigin = normalizeOrigin(origin);
+    if (allowedOrigins.includes(cleanOrigin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS policy blocked origin: ${origin}`));
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: [
@@ -129,7 +157,7 @@ app.use((err, req, res, next) => {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
         success: false,
-        message: "File size exceeds the 5MB limit.",
+        message: "File size exceeds the 10MB limit.",
       });
     }
     return res.status(400).json({

@@ -324,6 +324,7 @@ const BookPosting = () => {
         validFiles.map(async (file) => ({
           id: `${file.name}-${Date.now()}-${Math.random()}`,
           preview: await readFileAsDataURL(file),
+          file,
         }))
       );
 
@@ -388,30 +389,42 @@ const BookPosting = () => {
     }
 
     try {
-      const payload = {
-        title: formData.title.trim(),
-        isbn: formData.isbn ? formData.isbn.trim() : "",
-        author: formData.author.trim(),
-        category: formData.category,
-        price: Number(formData.price),
-        offerPrice:
-          formData.offerPrice !== "" && formData.offerPrice !== null
-            ? Number(formData.offerPrice)
-            : null,
-        discountPercent: discountPercent !== "" ? Number(discountPercent) : 0,
-        stock: Number(formData.stock),
-        status: formData.status ? "Published" : "Draft",
-        featured: formData.featured,
-        isTopSelling: formData.isTopSelling,
-        isBestSeller: formData.isBestSeller,
-        publisher: formData.publisher ? formData.publisher.trim() : "",
-        pages: formData.pages !== "" ? Number(formData.pages) : 0,
-        language: formData.language ? formData.language.trim() : "English",
-        year: formData.year !== "" ? Number(formData.year) : new Date().getFullYear(),
-        description: formData.description,
-        image: selectedImages[0]?.preview || "",
-        images: selectedImages.map((item) => item.preview),
-      };
+      const payload = new FormData();
+      payload.append("title", formData.title.trim());
+      payload.append("isbn", formData.isbn ? formData.isbn.trim() : "");
+      payload.append("author", formData.author.trim());
+      payload.append("category", formData.category);
+      payload.append("price", String(Number(formData.price)));
+      if (formData.offerPrice !== "" && formData.offerPrice !== null) {
+        payload.append("offerPrice", String(Number(formData.offerPrice)));
+      } else {
+        payload.append("offerPrice", "");
+      }
+      payload.append("discountPercent", discountPercent !== "" ? String(Number(discountPercent)) : "0");
+      payload.append("stock", String(Number(formData.stock)));
+      payload.append("status", formData.status ? "Published" : "Draft");
+      payload.append("featured", String(Boolean(formData.featured)));
+      payload.append("isTopSelling", String(Boolean(formData.isTopSelling)));
+      payload.append("isBestSeller", String(Boolean(formData.isBestSeller)));
+      payload.append("publisher", formData.publisher ? formData.publisher.trim() : "");
+      payload.append("pages", formData.pages !== "" ? String(Number(formData.pages)) : "0");
+      payload.append("language", formData.language ? formData.language.trim() : "English");
+      payload.append(
+        "year",
+        formData.year !== "" ? String(Number(formData.year)) : String(new Date().getFullYear())
+      );
+      payload.append("description", formData.description || "");
+
+      const existingUrls = selectedImages
+        .filter((item) => !item.file && item.preview)
+        .map((item) => item.preview);
+      payload.append("existingImages", JSON.stringify(existingUrls));
+
+      selectedImages.forEach((item) => {
+        if (item.file) {
+          payload.append("images", item.file);
+        }
+      });
 
       if (editingId) {
         await API.put(`/book-posting/${editingId}`, payload);
