@@ -38,31 +38,25 @@ connectDB().then(() => {
 });
 
 /* ==============================
-   MIDDLEWARE (CORS Restricted & Secure)
+   MIDDLEWARE (Open CORS End-to-End)
 ============================== */
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://127.0.0.1:5173",
-  "http://127.0.0.1:5174",
-  process.env.CLIENT_URL,
-  process.env.ADMIN_URL,
-].filter(Boolean);
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+  ],
+  optionsSuccessStatus: 204,
+};
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, postman)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, true); // Dev fallback for local network access
-    },
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options("/{*any}", cors(corsOptions));
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
