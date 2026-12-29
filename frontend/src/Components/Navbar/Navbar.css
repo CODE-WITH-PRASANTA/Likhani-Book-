@@ -13,7 +13,6 @@ html {
   --white: #ffffff;
   --transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 
-  /* Category dropdown palette */
   --cat-bg: #0f2236;
   --cat-bg-deep: #081523;
   --cat-flyout-bg: #0c1c2e;
@@ -25,12 +24,10 @@ html {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* =========================================
-   MAIN NAVBAR
-========================================= */
-
+/* Sticky navbar (make sure no ancestor wrapper has overflow: hidden) */
 .navbar-container {
   width: 100%;
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -51,10 +48,6 @@ html {
   box-shadow: 0 5px 24px rgba(19, 36, 57, 0.08);
 }
 
-/* =========================================
-   NAVBAR INNER
-========================================= */
-
 .navbar-inner {
   width: 100%;
   max-width: 1540px;
@@ -74,10 +67,7 @@ html {
   height: 76px;
 }
 
-/* =========================================
-   LOGO
-========================================= */
-
+/* Logo */
 .nav-brand {
   display: flex;
   align-items: center;
@@ -110,10 +100,7 @@ html {
   height: 64px;
 }
 
-/* =========================================
-   DEFAULT CENTER
-========================================= */
-
+/* Center */
 .nav-default-center {
   flex: 1;
   max-width: 790px;
@@ -124,20 +111,13 @@ html {
   min-width: 0;
 }
 
-/* =========================================
-   SEARCH WRAPPER (anchors the dropdown)
-========================================= */
-
 .nav-search-wrap {
   --cat-head-h: 48px;
+  --cat-trigger-w: 168px;
   position: relative;
   flex: 1;
   min-width: 300px;
 }
-
-/* =========================================
-   SEARCH BAR
-========================================= */
 
 .nav-search-bar {
   width: 100%;
@@ -157,10 +137,6 @@ html {
   border-color: rgba(28, 91, 136, 0.5);
   box-shadow: 0 0 0 3px rgba(28, 91, 136, 0.07);
 }
-
-/* =========================================
-   CATEGORY TRIGGER (gold, inside search bar)
-========================================= */
 
 .nav-search-category {
   height: 100%;
@@ -201,10 +177,6 @@ html {
   transform: rotate(180deg);
 }
 
-/* =========================================
-   SEARCH INPUT
-========================================= */
-
 .nav-search-input {
   flex: 1;
   width: 100%;
@@ -222,10 +194,6 @@ html {
 .nav-search-input::placeholder {
   color: #96a3af;
 }
-
-/* =========================================
-   SEARCH BUTTON
-========================================= */
 
 .nav-search-submit {
   width: 52px;
@@ -251,47 +219,44 @@ html {
   transform: scale(0.96);
 }
 
-/* =========================================
-   CATEGORY DROPDOWN (desktop)
-   Gold header + dark list + side flyout card
-========================================= */
-
+/* Category dropdown: exact same size as button when open */
 .cat-panel {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 1200;
-  width: 292px;
+  width: var(--cat-trigger-w);
+  min-width: var(--cat-trigger-w);
   background: var(--cat-bg);
-  border-radius: 12px;
+  border-radius: 8px;
   box-shadow:
-    0 28px 60px -10px rgba(8, 18, 30, 0.5),
-    0 10px 24px rgba(8, 18, 30, 0.2);
+    0 20px 44px -10px rgba(8, 18, 30, 0.42),
+    0 8px 18px rgba(8, 18, 30, 0.16);
   font-family: "Plus Jakarta Sans", sans-serif;
 
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-4px) scale(0.985);
+  transform: translateY(0) scale(1);
   transform-origin: top left;
   transition:
-    opacity 0.25s ease,
-    transform 0.4s var(--ease-out),
-    visibility 0s linear 0.4s;
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.cat-panel--has-items {
+  width: max(var(--cat-trigger-w), 292px);
+  border-radius: 12px;
 }
 
 .cat-panel--open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateY(0) scale(1);
   transition:
-    opacity 0.25s ease,
-    transform 0.4s var(--ease-out),
+    opacity 0.2s ease,
     visibility 0s linear 0s;
 }
-
-/* ---------- Gold header ---------- */
 
 .cat-head {
   width: 100%;
@@ -300,23 +265,28 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 9px;
   border: none;
-  border-radius: 12px 12px 0 0;
+  border-radius: 8px;
   background: var(--gold-gradient);
   color: #10243a;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.cat-panel--has-items .cat-head {
+  border-radius: 12px 12px 0 0;
+  font-size: 14.5px;
 }
 
 .cat-head-label {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
 }
-
-/* ---------- Category list ---------- */
 
 .cat-list {
   list-style: none;
@@ -331,28 +301,28 @@ html {
 
 .cat-list li {
   opacity: 0;
-  transform: translateX(-8px);
+  transform: translateX(-6px);
   transition:
-    opacity 0.3s ease,
-    transform 0.4s var(--ease-out);
+    opacity 0.25s ease,
+    transform 0.3s var(--ease-out);
 }
 
 .cat-panel--open .cat-list li {
   opacity: 1;
   transform: translateX(0);
-  transition-delay: calc(var(--i) * 35ms + 60ms);
+  transition-delay: calc(var(--i) * 30ms + 40ms);
 }
 
 .cat-list-item {
   position: relative;
-  height: 50px;
-  padding: 0 16px;
+  height: 48px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   border-radius: 9px;
   color: var(--cat-text);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   transition: background 0.25s ease;
@@ -363,51 +333,16 @@ html {
   background: var(--cat-bg-deep);
 }
 
-.cat-list-item:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
-
-.cat-ico {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cat-text-dim);
-  transition:
-    color 0.25s ease,
-    transform 0.35s var(--ease-out);
-}
-
-.cat-list-item:hover .cat-ico,
-.cat-list-item.is-active .cat-ico {
-  color: var(--gold);
-  transform: scale(1.08);
-}
-
 .cat-label {
   flex: 1;
   white-space: nowrap;
-}
-
-.cat-tag {
-  padding: 2px 9px;
-  border-radius: 20px;
-  background: var(--gold-gradient);
-  color: #1a1203;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 800;
-  line-height: 1.5;
 }
 
 .cat-chevron {
   flex-shrink: 0;
   color: var(--cat-text-dim);
   transition:
-    transform 0.35s var(--ease-out),
+    transform 0.3s var(--ease-out),
     color 0.25s ease;
 }
 
@@ -416,8 +351,6 @@ html {
   color: var(--gold);
   transform: rotate(90deg);
 }
-
-/* ---------- Side flyout card ---------- */
 
 .cat-flyout {
   position: absolute;
@@ -431,10 +364,9 @@ html {
   box-shadow:
     0 24px 48px -8px rgba(8, 18, 30, 0.5),
     0 8px 18px rgba(8, 18, 30, 0.18);
-  animation: catFlyoutIn 0.35s var(--ease-out);
+  animation: catFlyoutIn 0.3s var(--ease-out);
 }
 
-/* invisible bridge so the pointer can cross the gap */
 .cat-flyout::before {
   content: "";
   position: absolute;
@@ -468,100 +400,8 @@ html {
   justify-content: space-between;
 }
 
-.cat-flyout-count {
-  font-size: 11px;
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-/* Category Books List */
-.cat-book-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 350px;
-  overflow-y: auto;
-  padding: 2px 0;
-}
-
-.cat-book-list::-webkit-scrollbar {
-  width: 4px;
-}
-.cat-book-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-}
-
-.cat-book-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.25s ease;
-}
-
-.cat-book-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(245, 158, 11, 0.4);
-  transform: translateX(3px);
-}
-
-.cat-book-thumb {
-  width: 40px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-  flex-shrink: 0;
-  background: #1e293b;
-}
-
-.cat-book-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.cat-book-title {
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 2px;
-}
-
-.cat-book-author {
-  color: #94a3b8;
-  font-size: 11.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 3px;
-}
-
-.cat-book-price {
-  color: #fbbf24;
-  font-size: 12px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cat-book-old-price {
-  color: #64748b;
-  font-size: 11px;
-  text-decoration: line-through;
-  font-weight: normal;
-}
-
 .cat-book-empty {
-  padding: 24px 10px;
+  padding: 16px 14px;
   text-align: center;
   color: #94a3b8;
   font-size: 12.5px;
@@ -575,7 +415,7 @@ html {
 }
 
 .cat-sub-list li {
-  animation: catSubIn 0.4s var(--ease-out) both;
+  animation: catSubIn 0.35s var(--ease-out) both;
   animation-delay: calc(var(--i) * 35ms + 40ms);
 }
 
@@ -610,43 +450,7 @@ html {
   padding-left: 18px;
 }
 
-.cat-sub-link:focus-visible,
-.cat-view-all:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
-
-.cat-view-all {
-  margin-top: 6px;
-  padding: 11px 12px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--cat-line);
-  border-radius: 0 0 8px 8px;
-  color: var(--gold);
-  font-size: 13px;
-  font-weight: 800;
-  text-decoration: none;
-  transition: color 0.25s ease;
-}
-
-.cat-view-all svg {
-  transition: transform 0.3s var(--ease-out);
-}
-
-.cat-view-all:hover {
-  color: #ffd45e;
-}
-
-.cat-view-all:hover svg {
-  transform: translateX(4px);
-}
-
-/* =========================================
-   CONTACT
-========================================= */
-
+/* Contact */
 .nav-contact-info {
   display: flex;
   align-items: center;
@@ -700,10 +504,7 @@ html {
   color: var(--primary-blue);
 }
 
-/* =========================================
-   STICKY NAVIGATION
-========================================= */
-
+/* Sticky Navigation */
 .nav-links-menu {
   flex: 1;
   display: flex;
@@ -713,16 +514,16 @@ html {
   min-width: 0;
 }
 
-/* Sticky-mode category trigger */
 .nav-cat-sticky {
   --cat-head-h: 44px;
+  --cat-trigger-w: 190px;
   position: relative;
   flex-shrink: 0;
 }
 
 .nav-cat-trigger {
   height: var(--cat-head-h);
-  min-width: 190px;
+  min-width: var(--cat-trigger-w);
   padding: 0 16px;
   display: flex;
   align-items: center;
@@ -768,13 +569,10 @@ html {
     transform var(--transition);
 }
 
-.nav-link-item:hover {
-  color: var(--primary-blue);
-  transform: translateY(-1px);
-}
-
+.nav-link-item:hover,
 .nav-link-item--active {
   color: var(--primary-blue);
+  transform: translateY(-1px);
 }
 
 .nav-link-item::after {
@@ -794,20 +592,13 @@ html {
   width: 100%;
 }
 
-/* =========================================
-   RIGHT ACTIONS
-========================================= */
-
+/* Right actions */
 .nav-actions {
   display: flex;
   align-items: center;
   gap: 11px;
   flex-shrink: 0;
 }
-
-/* =========================================
-   WISHLIST / CART
-========================================= */
 
 .nav-round-btn {
   position: relative;
@@ -838,10 +629,6 @@ html {
   box-shadow: 0 7px 18px rgba(28, 91, 136, 0.1);
 }
 
-/* =========================================
-   BADGE
-========================================= */
-
 .nav-badge {
   position: absolute;
   top: -5px;
@@ -860,40 +647,7 @@ html {
   line-height: 1;
 }
 
-/* =========================================
-   SIGN UP
-========================================= */
-
-.nav-btn-signup {
-  min-height: 45px;
-  padding: 0 23px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  background: var(--primary-blue);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 5px 15px rgba(28, 91, 136, 0.14);
-  transition:
-    background var(--transition),
-    transform var(--transition),
-    box-shadow var(--transition);
-}
-
-.nav-btn-signup:hover {
-  background: var(--primary-dark);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(28, 91, 136, 0.2);
-}
-
-/* =========================================
-   NAVBAR LOGGED IN USER MENU
-========================================= */
-
+/* User menu */
 .nav-user-menu {
   position: relative;
   display: inline-flex;
@@ -967,18 +721,6 @@ html {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  animation: navUserFadeIn 0.2s ease;
-}
-
-@keyframes navUserFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .nav-user-header {
@@ -988,27 +730,8 @@ html {
 
 .nav-user-header strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   color: #102a43;
-}
-
-.nav-user-header span {
-  display: block;
-  font-size: 11.5px;
-  color: #627d98;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nav-user-header .nav-user-role-tag {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #def7ec;
-  color: #03543f;
-  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -1047,10 +770,7 @@ html {
   color: #b71c1c;
 }
 
-/* =========================================
-   MOBILE MENU TOGGLE
-========================================= */
-
+/* Mobile drawer & toggle */
 .nav-menu-toggle {
   width: 45px;
   height: 45px;
@@ -1064,16 +784,6 @@ html {
   background: #ffffff;
   color: var(--dark-navy);
   cursor: pointer;
-  transition:
-    color var(--transition),
-    border-color var(--transition),
-    background var(--transition);
-}
-
-.nav-menu-toggle:hover {
-  color: var(--primary-blue);
-  border-color: rgba(28, 91, 136, 0.4);
-  background: #f7fbfe;
 }
 
 .nav-menu-toggle span {
@@ -1082,9 +792,7 @@ html {
   display: block;
   border-radius: 5px;
   background: currentColor;
-  transition:
-    transform 0.3s ease,
-    opacity 0.2s ease;
+  transition: transform 0.3s ease, opacity 0.2s ease;
 }
 
 .nav-menu-toggle.menu-open span:first-child {
@@ -1098,10 +806,6 @@ html {
 .nav-menu-toggle.menu-open span:last-child {
   transform: translateY(-7px) rotate(-45deg);
 }
-
-/* =========================================
-   DRAWER BACKDROP OVERLAY
-========================================= */
 
 .nav-drawer-backdrop {
   position: fixed;
@@ -1118,10 +822,6 @@ html {
   opacity: 1;
   visibility: visible;
 }
-
-/* =========================================
-   MOBILE DRAWER
-========================================= */
 
 .nav-drawer-menu {
   display: none;
@@ -1155,21 +855,7 @@ html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition:
-    color var(--transition),
-    border-color var(--transition),
-    transform var(--transition);
 }
-
-.drawer-close:hover {
-  color: var(--primary-blue);
-  border-color: var(--primary-blue);
-  transform: rotate(90deg);
-}
-
-/* =========================================
-   DRAWER CATEGORY ACCORDION
-========================================= */
 
 .drawer-cat {
   margin-bottom: 8px;
@@ -1201,20 +887,13 @@ html {
 }
 
 .drawer-cat-caret {
-  transition:
-    transform 0.35s var(--ease-out),
-    color 0.25s ease;
-}
-
-.drawer-cat-toggle .drawer-cat-caret {
-  color: #10243a;
+  transition: transform 0.35s var(--ease-out), color 0.25s ease;
 }
 
 .drawer-cat.is-open > .drawer-cat-toggle .drawer-cat-caret {
   transform: rotate(90deg);
 }
 
-/* smooth height animation via grid rows */
 .drawer-cat-body,
 .drawer-sub-body {
   display: grid;
@@ -1258,37 +937,12 @@ html {
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.25s ease;
-}
-
-.drawer-cat-row:hover,
-.drawer-cat-item.is-open > .drawer-cat-row {
-  background: var(--cat-bg-deep);
 }
 
 .drawer-cat-row-label {
   display: flex;
   align-items: center;
   gap: 13px;
-}
-
-.drawer-cat-row-label svg {
-  color: var(--cat-text-dim);
-  transition: color 0.25s ease;
-}
-
-.drawer-cat-row:hover .drawer-cat-row-label svg,
-.drawer-cat-item.is-open > .drawer-cat-row .drawer-cat-row-label svg {
-  color: var(--gold);
-}
-
-.drawer-cat-row .drawer-cat-caret {
-  color: var(--cat-text-dim);
-}
-
-.drawer-cat-item.is-open > .drawer-cat-row .drawer-cat-caret {
-  transform: rotate(90deg);
-  color: var(--gold);
 }
 
 .drawer-sub-inner {
@@ -1305,26 +959,12 @@ html {
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
-  transition:
-    color 0.25s ease,
-    background 0.25s ease,
-    padding 0.3s var(--ease-out);
-}
-
-.drawer-sub-link:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
-  padding-left: 18px;
 }
 
 .drawer-sub-link--all {
   color: var(--gold);
   font-weight: 800;
 }
-
-/* =========================================
-   DRAWER LINKS
-========================================= */
 
 .nav-drawer-link {
   min-height: 52px;
@@ -1337,32 +977,7 @@ html {
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  transition:
-    color var(--transition),
-    padding var(--transition);
 }
-
-.nav-drawer-link:hover,
-.nav-drawer-link.active {
-  color: var(--primary-blue);
-  padding-left: 10px;
-}
-
-.nav-drawer-link span {
-  color: #9aa7b3;
-  transition:
-    color var(--transition),
-    transform var(--transition);
-}
-
-.nav-drawer-link:hover span {
-  color: var(--primary-blue);
-  transform: translateX(3px);
-}
-
-/* =========================================
-   DRAWER SIGNUP
-========================================= */
 
 .nav-drawer-signup {
   height: 46px;
@@ -1376,28 +991,12 @@ html {
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
-  transition:
-    background var(--transition),
-    transform var(--transition);
 }
-
-.nav-drawer-signup:hover {
-  background: var(--primary-dark);
-  transform: translateY(-2px);
-}
-
-/* =========================================
-   RESPONSIVE BREAKPOINTS
-========================================= */
 
 @media (max-width: 1180px) {
   .navbar-inner {
     padding: 0 24px;
     gap: 20px;
-  }
-
-  .nav-default-center {
-    gap: 18px;
   }
 
   .nav-call-details {
@@ -1406,10 +1005,6 @@ html {
 
   .nav-links-menu {
     gap: 27px;
-  }
-
-  .nav-link-item {
-    font-size: 14px;
   }
 }
 
@@ -1421,11 +1016,7 @@ html {
   }
 
   .nav-default-center,
-  .nav-links-menu {
-    display: none;
-  }
-
-  /* desktop dropdown is replaced by the drawer accordion */
+  .nav-links-menu,
   .cat-panel {
     display: none;
   }
@@ -1456,118 +1047,5 @@ html {
 
   .nav-drawer-menu--active {
     transform: translateX(0);
-  }
-}
-
-@media (max-width: 680px) {
-  .navbar-inner,
-  .navbar-container.is-sticky .navbar-inner {
-    height: 70px;
-    padding: 0 15px;
-    gap: 8px;
-  }
-
-  .nav-brand-img,
-  .navbar-container.is-sticky .nav-brand-img {
-    height: 52px;
-    max-width: 145px;
-  }
-
-  .nav-actions {
-    gap: 6px;
-  }
-
-  .nav-round-btn {
-    width: 38px;
-    height: 38px;
-  }
-
-  .nav-round-btn svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .nav-menu-toggle {
-    width: 38px;
-    height: 38px;
-  }
-
-  .nav-btn-signup {
-    display: none;
-  }
-}
-
-@media (max-width: 450px) {
-  .navbar-inner,
-  .navbar-container.is-sticky .navbar-inner {
-    height: 66px;
-    padding: 0 11px;
-  }
-
-  .nav-brand-img,
-  .navbar-container.is-sticky .nav-brand-img {
-    height: 47px;
-    max-width: 122px;
-  }
-
-  .nav-actions {
-    gap: 5px;
-  }
-
-  .nav-round-btn,
-  .nav-menu-toggle {
-    width: 35px;
-    height: 35px;
-  }
-
-  .nav-round-btn svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .nav-badge {
-    width: 16px;
-    height: 16px;
-    font-size: 8px;
-  }
-
-  .nav-drawer-content {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-}
-
-@media (max-width: 360px) {
-  .nav-brand-img,
-  .navbar-container.is-sticky .nav-brand-img {
-    max-width: 108px;
-  }
-
-  .nav-round-btn,
-  .nav-menu-toggle {
-    width: 33px;
-    height: 33px;
-  }
-
-  .nav-round-btn svg {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-/* =========================================
-   REDUCED MOTION
-========================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .cat-panel,
-  .cat-list li,
-  .cat-flyout,
-  .cat-sub-list li,
-  .drawer-cat-body,
-  .drawer-sub-body {
-    animation: none;
-    transition-duration: 0.01ms;
-    transition-delay: 0s;
   }
 }
