@@ -3,295 +3,215 @@
 ========================================================= */
 
 .FloatingIcons {
+  --FloatingIcons-size: 54px;
+  --FloatingIcons-icon: 23px;
+  --FloatingIcons-gold: #f5b82e;
+
   position: fixed;
-
-  right: 24px;
-  bottom: 24px;
-
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
   display: flex;
   flex-direction: column;
   align-items: center;
-
-  gap: 12px;
-
-  z-index: 9999;
-
+  gap: 14px;
   pointer-events: none;
 }
-
 
 /* =========================================================
    BASE BUTTON
 ========================================================= */
 
 .FloatingIcons__btn {
-  width: 48px;
-  height: 48px;
-
+  position: relative;
+  width: var(--FloatingIcons-size);
+  height: var(--FloatingIcons-size);
   display: inline-flex;
-
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-
-  flex-shrink: 0;
-
-  border: none;
-
+  padding: 0;
+  border: 2px solid #fff;
   border-radius: 50%;
-
+  color: #fff;
   text-decoration: none;
-
   cursor: pointer;
-
-  color: #ffffff;
-
-  box-shadow:
-    0 4px 12px
-      rgba(0, 0, 0, 0.18);
-
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    opacity 0.25s ease,
-    background-color 0.2s ease;
-
-  user-select: none;
-
-  -webkit-tap-highlight-color: transparent;
-
   pointer-events: auto;
-}
-
-
-/* =========================================================
-   HOVER
-========================================================= */
-
-.FloatingIcons__btn:hover {
-  transform:
-    translateY(-3px)
-    scale(1.05);
-
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   box-shadow:
-    0 7px 19px
-      rgba(0, 0, 0, 0.28);
+    0 0 0 1px rgba(245, 184, 46, 0.75),
+    0 10px 24px rgba(40, 20, 20, 0.24),
+    inset 0 2px 6px rgba(255, 255, 255, 0.3),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.18);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+    box-shadow 0.3s ease,
+    opacity 0.3s ease,
+    visibility 0.3s ease;
 }
-
-
-/* =========================================================
-   ACTIVE
-========================================================= */
 
 .FloatingIcons__btn:active {
-  transform:
-    translateY(0)
-    scale(0.95);
+  transform: scale(0.94);
 }
-
-
-/* =========================================================
-   KEYBOARD ACCESSIBILITY
-========================================================= */
 
 .FloatingIcons__btn:focus-visible {
-  outline:
-    3px solid
-    rgba(255, 255, 255, 0.95);
-
-  outline-offset:
-    3px;
+  outline: 3px solid #17537a;
+  outline-offset: 4px;
 }
 
-
-/* =========================================================
-   SVG
-========================================================= */
-
 .FloatingIcons__svg {
-  width: 22px;
-  height: 22px;
-
+  width: var(--FloatingIcons-icon);
+  height: var(--FloatingIcons-icon);
   display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
 }
-
 
 /* =========================================================
-   WHATSAPP
-========================================================= */
-
-.FloatingIcons__btn--whatsapp {
-  background-color:
-    #25d366;
-}
-
-.FloatingIcons__btn--whatsapp:hover {
-  background-color:
-    #1ebe5d;
-}
-
-.FloatingIcons__btn--whatsapp
-.FloatingIcons__svg {
-  width: 24px;
-  height: 24px;
-}
-
-
-/* =========================================================
-   CALL
-========================================================= */
-
-.FloatingIcons__btn--call {
-  background-color:
-    #0d6efd;
-}
-
-.FloatingIcons__btn--call:hover {
-  background-color:
-    #0b5ed7;
-}
-
-
-/* =========================================================
-   SCROLL TO TOP
+   COLOURS
 ========================================================= */
 
 .FloatingIcons__btn--scroll {
-  background-color:
-    #212529;
-
-  opacity: 0;
-
-  pointer-events: none;
-
-  transform:
-    translateY(12px);
+  background: linear-gradient(145deg, #9b3a4a, #5c1b27);
 }
 
+.FloatingIcons__btn--call {
+  background: linear-gradient(145deg, #2478aa, #0e3d5c);
+}
 
-/* Visible */
+.FloatingIcons__btn--whatsapp {
+  background: linear-gradient(145deg, #3ee07a, #0f9d58);
+}
+
+.FloatingIcons__btn--whatsapp .FloatingIcons__svg {
+  width: calc(var(--FloatingIcons-icon) + 4px);
+  height: calc(var(--FloatingIcons-icon) + 4px);
+}
+
+/* Soft pulse to draw the eye to WhatsApp */
+.FloatingIcons__btn--whatsapp::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #25d366;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: FloatingIcons-pulse 2.4s ease-out infinite;
+}
+
+/* =========================================================
+   SCROLL TO TOP VISIBILITY
+========================================================= */
+
+.FloatingIcons__btn--scroll {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.85);
+}
 
 .FloatingIcons__btn--scroll.FloatingIcons__btn--visible {
   opacity: 1;
-
+  visibility: visible;
   pointer-events: auto;
-
-  transform:
-    translateY(0);
+  transform: translateY(0) scale(1);
 }
-
-
-/* Visible hover */
-
-.FloatingIcons__btn--scroll.FloatingIcons__btn--visible:hover {
-  background-color:
-    #000000;
-
-  transform:
-    translateY(-3px)
-    scale(1.05);
-}
-
 
 /* =========================================================
-   TABLET
+   TOOLTIP AND HOVER (mouse devices only)
+========================================================= */
+
+.FloatingIcons__btn::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 14px);
+  padding: 7px 12px;
+  border: 1px solid rgba(245, 184, 46, 0.6);
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #5c1b27;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(40, 20, 20, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+@media (hover: hover) {
+  .FloatingIcons__btn:hover {
+    box-shadow:
+      0 0 0 2px var(--FloatingIcons-gold),
+      0 14px 30px rgba(40, 20, 20, 0.32),
+      inset 0 2px 6px rgba(255, 255, 255, 0.35),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.18);
+  }
+
+  .FloatingIcons__btn--call:hover,
+  .FloatingIcons__btn--whatsapp:hover,
+  .FloatingIcons__btn--visible:hover,
+  .FloatingIcons__btn--scroll.FloatingIcons__btn--visible:hover {
+    color: #fff;
+    transform: translateY(-4px) scale(1.06);
+  }
+
+  .FloatingIcons__btn:hover::before {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes FloatingIcons-pulse {
+  0% { opacity: 0.8; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.4); }
+}
+
+/* =========================================================
+   RESPONSIVE
 ========================================================= */
 
 @media (max-width: 768px) {
   .FloatingIcons {
-    right: 16px;
-    bottom: 16px;
-
-    gap: 10px;
-  }
-
-  .FloatingIcons__btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .FloatingIcons__svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .FloatingIcons__btn--whatsapp
-  .FloatingIcons__svg {
-    width: 22px;
-    height: 22px;
+    --FloatingIcons-size: 48px;
+    --FloatingIcons-icon: 21px;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
   }
 }
-
-
-/* =========================================================
-   MOBILE
-========================================================= */
 
 @media (max-width: 480px) {
   .FloatingIcons {
-    right: 12px;
-    bottom: 14px;
-
-    gap: 9px;
-  }
-
-  .FloatingIcons__btn {
-    width: 43px;
-    height: 43px;
-
-    box-shadow:
-      0 4px 12px
-        rgba(0, 0, 0, 0.22);
-  }
-
-  .FloatingIcons__svg {
-    width: 19px;
-    height: 19px;
-  }
-
-  .FloatingIcons__btn--whatsapp
-  .FloatingIcons__svg {
-    width: 21px;
-    height: 21px;
+    --FloatingIcons-size: 44px;
+    --FloatingIcons-icon: 19px;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
   }
 }
-
-
-/* =========================================================
-   VERY SMALL MOBILE
-========================================================= */
 
 @media (max-width: 360px) {
   .FloatingIcons {
-    right: 10px;
-    bottom: 12px;
-
-    gap: 8px;
-  }
-
-  .FloatingIcons__btn {
-    width: 40px;
-    height: 40px;
-  }
-
-  .FloatingIcons__svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .FloatingIcons__btn--whatsapp
-  .FloatingIcons__svg {
-    width: 20px;
-    height: 20px;
+    --FloatingIcons-size: 40px;
+    --FloatingIcons-icon: 18px;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    gap: 9px;
   }
 }
 
-
-/* =========================================================
-   REDUCED MOTION
-========================================================= */
-
 @media (prefers-reduced-motion: reduce) {
-  .FloatingIcons__btn {
+  .FloatingIcons__btn,
+  .FloatingIcons__btn::before {
     transition: none;
+  }
+
+  .FloatingIcons__btn--whatsapp::after {
+    animation: none;
+    opacity: 0;
   }
 }

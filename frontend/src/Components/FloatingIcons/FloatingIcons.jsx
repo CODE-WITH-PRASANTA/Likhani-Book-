@@ -1,6 +1,19 @@
 import React, { useState, useEffect } from "react";
 import "./FloatingIcons.css";
 
+// =====================================================
+// CONTACT NUMBERS
+// =====================================================
+
+const callNumber = "+9190072522221";
+
+// WhatsApp number must NOT contain + or spaces
+const whatsappNumber = "9190072522221";
+
+const whatsappMessage = encodeURIComponent(
+  "Hello! I would like to get more information."
+);
+
 const FloatingIcons = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -9,9 +22,8 @@ const FloatingIcons = () => {
       setShowScrollTop(window.scrollY > 300);
     };
 
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
@@ -19,83 +31,64 @@ const FloatingIcons = () => {
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // =====================================================
-  // CONTACT NUMBERS
-  // =====================================================
-
-  const callNumber = "+9190072522221";
-
-  // WhatsApp number must NOT contain + or spaces
-  const whatsappNumber = "9190072522221";
-
-  const whatsappMessage = encodeURIComponent(
-    "Hello! I would like to get more information."
-  );
-
   return (
-    <aside
-      className="FloatingIcons"
-      aria-label="Floating quick actions"
-    >
-      {/* =================================================
-          SCROLL TO TOP
-      ================================================= */}
+    <aside className="FloatingIcons" aria-label="Floating quick actions">
+      {/* SCROLL TO TOP */}
       <button
         type="button"
         className={`FloatingIcons__btn FloatingIcons__btn--scroll ${
-          showScrollTop
-            ? "FloatingIcons__btn--visible"
-            : ""
+          showScrollTop ? "FloatingIcons__btn--visible" : ""
         }`}
         onClick={scrollToTop}
         aria-label="Scroll to top"
+        data-tooltip="Back to top"
       >
         <svg
           className="FloatingIcons__svg"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <polyline points="18 15 12 9 6 15" />
+          <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
         </svg>
       </button>
 
-      {/* =================================================
-          CALL BUTTON
-      ================================================= */}
+      {/* CALL BUTTON */}
       <a
         href={`tel:${callNumber}`}
         className="FloatingIcons__btn FloatingIcons__btn--call"
         aria-label="Call +91 90072522221"
+        data-tooltip="Call us"
       >
         <svg
           className="FloatingIcons__svg"
           viewBox="0 0 24 24"
-          fill="currentColor"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24 11.72 11.72 0 003.68.59 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1 11.72 11.72 0 00.59 3.68 1 1 0 01-.24 1.02l-2.23 2.09z" />
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
         </svg>
       </a>
 
-      {/* =================================================
-          WHATSAPP BUTTON
-      ================================================= */}
+      {/* WHATSAPP BUTTON */}
       <a
         href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`}
         target="_blank"
         rel="noopener noreferrer"
         className="FloatingIcons__btn FloatingIcons__btn--whatsapp"
         aria-label="Chat on WhatsApp +91 90072522221"
+        data-tooltip="Chat on WhatsApp"
       >
         <svg
           className="FloatingIcons__svg"

@@ -12,11 +12,21 @@ const LOGO_IMG =
 
 const navItems = [
   { label: "Home", path: "/" },
-  { label: "About", path: "/about" },
   { label: "Shop", path: "/shop" },
   { label: "Blog", path: "/blog" },
-  { label: "FAQ", path: "/faq" },
   { label: "Contact", path: "/contact" },
+];
+
+const accountLinks = [
+  { label: "Profile", path: "/profile" },
+  { label: "My Addresses", path: "/addresses" },
+  { label: "My Orders", path: "/orders" },
+];
+
+const userMenuLinks = [
+  ...accountLinks,
+  { label: "Wishlist", path: "/wishlist" },
+  { label: "Shopping Cart", path: "/cart" },
 ];
 
 const slugify = (text) =>
@@ -33,6 +43,15 @@ const normalizeKey = (text) =>
     .replace(/&/g, "and")
     .replace(/[^a-z0-9]/g, "");
 
+const booksIn = (books, label) => {
+  const key = normalizeKey(label);
+  return books.filter((book) => {
+    if (!book.category) return false;
+    const bookKey = normalizeKey(book.category);
+    return bookKey === key || bookKey.includes(key) || key.includes(bookKey);
+  });
+};
+
 const extractArray = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.data)) return payload.data;
@@ -41,7 +60,7 @@ const extractArray = (payload) => {
   return [];
 };
 
-const Chevron = ({ size = 14, className = "" }) => (
+const Icon = ({ size = 18, width = 1.9, className, children }) => (
   <svg
     className={className}
     viewBox="0 0 24 24"
@@ -49,46 +68,32 @@ const Chevron = ({ size = 14, className = "" }) => (
     height={size}
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth={width}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
   >
+    {children}
+  </svg>
+);
+
+const Chevron = ({ className }) => (
+  <Icon size={14} width={2.2} className={className}>
     <path d="m9 18 6-6-6-6" />
-  </svg>
+  </Icon>
 );
 
-const Caret = ({ size = 14 }) => (
-  <svg
-    className="nav-cat-caret"
-    viewBox="0 0 24 24"
-    width={size}
-    height={size}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.4"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
+const Caret = () => (
+  <Icon size={13} width={2.4} className="nav-cat-caret">
     <path d="m6 9 6 6 6-6" />
-  </svg>
+  </Icon>
 );
 
-const GridIcon = ({ size = 18 }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width={size}
-    height={size}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
+const GridIcon = () => (
+  <Icon size={17}>
     <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
     <path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17" />
-  </svg>
+  </Icon>
 );
 
 const Navbar = () => {
@@ -102,8 +107,6 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const userMenuRef = useRef(null);
-
   const [isCatOpen, setIsCatOpen] = useState(false);
   const [categories, setCategories] = useState([]);
   const [allBooks, setAllBooks] = useState([]);
@@ -111,20 +114,23 @@ const Navbar = () => {
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const [mobileSubOpen, setMobileSubOpen] = useState(null);
 
+  const shellRef = useRef(null);
+  const userMenuRef = useRef(null);
   const catWrapRef = useRef(null);
   const catTriggerRef = useRef(null);
   const hoverTimer = useRef(null);
   const openedByHover = useRef(false);
 
-  // Sync exact trigger width/height so the open category header matches the button size
+  // Keep the dropdown exactly under the button, with the same width
   const syncCategoryMetrics = useCallback(() => {
     const trigger = catTriggerRef.current;
     const wrap = catWrapRef.current;
     if (!trigger || !wrap) return;
-    const rect = trigger.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      wrap.style.setProperty("--cat-trigger-w", `${Math.round(rect.width)}px`);
-      wrap.style.setProperty("--cat-head-h", `${Math.round(rect.height)}px`);
+    const t = trigger.getBoundingClientRect();
+    const w = wrap.getBoundingClientRect();
+    if (t.width > 0) {
+      wrap.style.setProperty("--cat-trigger-w", `${t.width}px`);
+      wrap.style.setProperty("--cat-left", `${t.left - w.left}px`);
     }
   }, []);
 
@@ -148,89 +154,51 @@ const Navbar = () => {
           API.get("/book-posting", { params: { limit: 100 } }),
         ]);
 
-        const dbCats =
-          catRes.status === "fulfilled" ? extractArray(catRes.value?.data) : [];
-
-        const rawBooks = [];
-        if (bookRes.status === "fulfilled") {
-          rawBooks.push(...extractArray(bookRes.value?.data));
-        }
-        if (postingRes.status === "fulfilled") {
-          rawBooks.push(...extractArray(postingRes.value?.data));
-        }
+        const listFrom = (res) =>
+          res.status === "fulfilled" ? extractArray(res.value?.data) : [];
 
         const bookMap = new Map();
-        rawBooks.forEach((b) => {
-          if (b && (b.status === "Published" || !b.status)) {
-            const id = String(b._id || b.id || b.title);
-            if (!bookMap.has(id)) {
-              const catName =
-                typeof b.category === "object"
-                  ? b.category?.name || b.category?.title || ""
-                  : b.category || "General";
-              bookMap.set(id, {
-                id,
-                title: b.title,
-                author: b.author || "Lekhani Author",
-                price: b.offerPrice ?? b.price,
-                oldPrice:
-                  b.offerPrice && b.price > b.offerPrice ? b.price : null,
-                category: catName,
-                image: resolveMediaUrl(b.image, DEFAULT_BOOK_IMG),
-              });
-            }
-          }
-        });
-
-        const dbBooks = Array.from(bookMap.values());
-        const catMap = new Map();
-
-        dbCats.forEach((c) => {
-          const name = (c?.name || c?.title || "").trim();
-          if (name) {
-            const slug = slugify(name);
-            catMap.set(slug, {
-              slug,
-              label: name,
-              tag: c.color ? "New" : null,
-              isDb: true,
-            });
-          }
-        });
-
-        dbBooks.forEach((b) => {
-          if (b.category && b.category.trim()) {
-            const slug = slugify(b.category);
-            if (!catMap.has(slug)) {
-              catMap.set(slug, {
-                slug,
-                label: b.category.trim(),
-                isDb: true,
-              });
-            }
-          }
-        });
-
-        const finalCategories = Array.from(catMap.values()).filter((cat) => {
-          const catNorm = normalizeKey(cat.label);
-          return dbBooks.some((book) => {
-            if (!book.category) return false;
-            const bNorm = normalizeKey(book.category);
-            return (
-              bNorm === catNorm ||
-              bNorm.includes(catNorm) ||
-              catNorm.includes(bNorm)
-            );
+        [...listFrom(bookRes), ...listFrom(postingRes)].forEach((b) => {
+          if (!b || (b.status && b.status !== "Published")) return;
+          const id = String(b._id || b.id || b.title);
+          if (bookMap.has(id)) return;
+          bookMap.set(id, {
+            id,
+            title: b.title,
+            author: b.author || "Lekhani Author",
+            price: b.offerPrice ?? b.price,
+            oldPrice: b.offerPrice && b.price > b.offerPrice ? b.price : null,
+            category:
+              typeof b.category === "object"
+                ? b.category?.name || b.category?.title || ""
+                : b.category || "General",
+            image: resolveMediaUrl(b.image, DEFAULT_BOOK_IMG),
           });
         });
+        const dbBooks = Array.from(bookMap.values());
+
+        const catMap = new Map();
+        const addCategory = (name, extra) => {
+          const label = String(name || "").trim();
+          const slug = slugify(label);
+          if (label && !catMap.has(slug)) {
+            catMap.set(slug, { slug, label, ...extra });
+          }
+        };
+        listFrom(catRes).forEach((c) =>
+          addCategory(c?.name || c?.title, { tag: c?.color ? "New" : null })
+        );
+        dbBooks.forEach((b) => addCategory(b.category));
+
+        const finalCategories = Array.from(catMap.values()).filter(
+          (cat) => booksIn(dbBooks, cat.label).length > 0
+        );
 
         if (isMounted) {
           setCategories(finalCategories);
           setAllBooks(dbBooks);
-          if (dbBooks.length > 0) {
-            syncWithCatalog(dbBooks.map((b) => b.id));
-          }
-          setActiveCat(finalCategories.length > 0 ? finalCategories[0].slug : "");
+          if (dbBooks.length > 0) syncWithCatalog(dbBooks.map((b) => b.id));
+          setActiveCat(finalCategories[0]?.slug || "");
         }
       } catch (err) {
         console.error("Failed to load navbar categories or books:", err);
@@ -243,31 +211,19 @@ const Navbar = () => {
     };
   }, []);
 
-  // Sticky scroll listener (checks initial scroll position too)
+  // Switch to the fixed navbar once the original position has scrolled away
   useEffect(() => {
-    let ticking = false;
-
-    const updateScrollState = () => {
-      const y =
-        window.scrollY ||
-        window.pageYOffset ||
-        document.documentElement.scrollTop ||
-        0;
-      setIsScrolled(y > 80);
-      ticking = false;
+    const update = () => {
+      const shell = shellRef.current;
+      if (shell) setIsScrolled(shell.getBoundingClientRect().bottom <= 0);
     };
-
-    updateScrollState();
-
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(updateScrollState);
-        ticking = true;
-      }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
     };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
@@ -285,9 +241,8 @@ const Navbar = () => {
   }, [location.pathname, isScrolled]);
 
   useEffect(() => {
-    if (isCatOpen && categories.length > 0) {
-      setActiveCat(categories[0].slug);
-    }
+    if (!isCatOpen) openedByHover.current = false;
+    else if (categories.length > 0) setActiveCat(categories[0].slug);
   }, [isCatOpen, categories]);
 
   useEffect(() => {
@@ -328,7 +283,6 @@ const Navbar = () => {
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
   const canHover = () =>
-    typeof window !== "undefined" &&
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   const openCatHover = () => {
@@ -342,10 +296,7 @@ const Navbar = () => {
   const closeCatHover = () => {
     if (!canHover()) return;
     clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => {
-      openedByHover.current = false;
-      setIsCatOpen(false);
-    }, 240);
+    hoverTimer.current = setTimeout(() => setIsCatOpen(false), 240);
   };
 
   const toggleCat = () => {
@@ -381,62 +332,53 @@ const Navbar = () => {
     }
   };
 
-  const catLink = (cat) =>
-    cat.to ? cat.to : `/shop?category=${encodeURIComponent(cat.label)}`;
+  const handleLogout = () => {
+    setIsUserMenuOpen(false);
+    setIsMobileMenuOpen(false);
+    logout();
+    navigate("/login");
+  };
 
-  const catTarget = (cat) => (cat.to ? cat.to : "/shop");
+  const shopUrl = (category, search) =>
+    `/shop?category=${encodeURIComponent(category)}` +
+    (search ? `&search=${encodeURIComponent(search)}` : "");
 
-  const active =
-    categories.find((c) => c.slug === activeCat) ||
-    categories[0] || {
-      slug: "all",
-      label: "All Books",
-    };
+  const active = categories.find((c) => c.slug === activeCat) || categories[0];
 
-  const activeCategoryBooks = useMemo(() => {
-    if (!active?.label) return [];
-    const activeLabelNorm = normalizeKey(active.label);
-    return allBooks.filter((book) => {
-      if (!book.category) return false;
-      const bookCatNorm = normalizeKey(book.category);
-      return (
-        bookCatNorm === activeLabelNorm ||
-        bookCatNorm.includes(activeLabelNorm) ||
-        activeLabelNorm.includes(bookCatNorm)
-      );
-    });
-  }, [active, allBooks]);
+  const activeBooks = useMemo(
+    () => (active ? booksIn(allBooks, active.label) : []),
+    [active, allBooks]
+  );
 
-  const hasCategories = categories.length > 0;
+  // One button for both navbar states, so it always looks the same
+  const categoryButton = (
+    <button
+      type="button"
+      ref={catTriggerRef}
+      className={`nav-cat-trigger ${isCatOpen ? "is-open" : ""}`}
+      aria-haspopup="true"
+      aria-expanded={isCatOpen}
+      aria-controls="category-panel"
+      onClick={toggleCat}
+      onMouseEnter={openCatHover}
+      onMouseLeave={closeCatHover}
+    >
+      <GridIcon />
+      <span>Categories</span>
+      <Caret />
+    </button>
+  );
 
   const categoryPanel = (
     <div
       id="category-panel"
-      className={`cat-panel ${isCatOpen ? "cat-panel--open" : ""} ${
-        hasCategories ? "cat-panel--has-items" : "cat-panel--empty"
-      }`}
+      className={`cat-panel ${isCatOpen ? "cat-panel--open" : ""}`}
       onMouseEnter={openCatHover}
       onMouseLeave={closeCatHover}
       aria-hidden={!isCatOpen}
     >
-      <button
-        type="button"
-        className="cat-head"
-        aria-expanded={isCatOpen}
-        onClick={toggleCat}
-        tabIndex={isCatOpen ? 0 : -1}
-      >
-        <span className="cat-head-label">
-          <GridIcon size={17} />
-          <span>{isScrolled ? "All Categories" : "Categories"}</span>
-        </span>
-        <Caret size={13} />
-      </button>
-
-      {!hasCategories ? (
-        <div className="cat-book-empty">
-          <p>No categories found in database</p>
-        </div>
+      {!active ? (
+        <div className="cat-list cat-book-empty">No categories found</div>
       ) : (
         <>
           <ul className="cat-list" aria-label="Book categories">
@@ -447,12 +389,12 @@ const Navbar = () => {
                 onMouseEnter={() => setActiveCat(cat.slug)}
               >
                 <Link
-                  to={catLink(cat)}
+                  to={shopUrl(cat.label)}
                   className={`cat-list-item ${
                     active.slug === cat.slug ? "is-active" : ""
                   }`}
                   onFocus={() => setActiveCat(cat.slug)}
-                  onClick={() => handleNavClick(catTarget(cat))}
+                  onClick={() => handleNavClick("/shop")}
                 >
                   <span className="cat-label">{cat.label}</span>
                   <Chevron className="cat-chevron" />
@@ -461,407 +403,263 @@ const Navbar = () => {
             ))}
           </ul>
 
-          {active?.label && (
-            <div className="cat-flyout" key={active.slug}>
-              <div className="cat-flyout-title">
-                <span>{active.label}</span>
-              </div>
-
-              {activeCategoryBooks.length > 0 ? (
-                <ul className="cat-sub-list">
-                  {activeCategoryBooks.map((book, i) => (
-                    <li key={book.id} style={{ "--i": i }}>
-                      <Link
-                        to={`/shop?category=${encodeURIComponent(
-                          book.category || active.label
-                        )}&search=${encodeURIComponent(book.title)}`}
-                        className="cat-sub-link"
-                        onClick={() => handleNavClick("/shop")}
-                      >
-                        {book.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="cat-book-empty">
-                  <p>No books currently added in {active.label}</p>
-                </div>
-              )}
-            </div>
-          )}
+          <div className="cat-flyout" key={active.slug}>
+            <div className="cat-flyout-title">{active.label}</div>
+            <ul className="cat-sub-list">
+              {activeBooks.map((book, i) => (
+                <li key={book.id} style={{ "--i": i }}>
+                  <Link
+                    to={shopUrl(book.category, book.title)}
+                    className="cat-sub-link"
+                    onClick={() => handleNavClick("/shop")}
+                  >
+                    {book.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
     </div>
   );
 
-  return (
-    <header
-      className={`navbar-container ${
-        isScrolled ? "is-sticky" : "is-default"
-      }`}
-    >
-      <div className="navbar-inner">
-        <div className="nav-brand">
-          <Link
-            to="/"
-            className="nav-brand-link"
-            onClick={() => handleNavClick("/")}
-            aria-label="Bookle Home"
-          >
-            <img
-              src={LOGO_IMG}
-              alt="Bookle Logo"
-              className="nav-brand-img"
-              width="140"
-              height="40"
-            />
-          </Link>
-        </div>
+  const userInitial = (currentUser?.name || currentUser?.firstName || "U")[0];
 
-        {!isScrolled ? (
-          <div className="nav-default-center">
-            <div className="nav-search-wrap" ref={catWrapRef}>
-              <form
-                onSubmit={handleSearchSubmit}
-                className="nav-search-bar"
-                role="search"
-              >
+  return (
+    <div className="navbar-shell" ref={shellRef}>
+      <header
+        className={`navbar-container ${
+          isScrolled ? "is-sticky" : "is-default"
+        }`}
+      >
+        <div className="navbar-inner">
+          <div className="nav-brand">
+            <Link
+              to="/"
+              className="nav-brand-link"
+              onClick={() => handleNavClick("/")}
+              aria-label="Lekhani Home"
+            >
+              <img
+                src={LOGO_IMG}
+                alt="Lekhani Logo"
+                className="nav-brand-img"
+                width="140"
+                height="40"
+              />
+            </Link>
+          </div>
+
+          {!isScrolled ? (
+            <div className="nav-default-center">
+              <div className="nav-search-wrap" ref={catWrapRef}>
+                <form
+                  onSubmit={handleSearchSubmit}
+                  className="nav-search-bar"
+                  role="search"
+                >
+                  {categoryButton}
+                  <input
+                    type="search"
+                    placeholder="Search for books or keywords..."
+                    className="nav-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="nav-search-submit"
+                    aria-label="Search"
+                  >
+                    <Icon width={2.4}>
+                      <circle cx="11" cy="11" r="7.5" />
+                      <path d="m20 20-3.8-3.8" />
+                    </Icon>
+                  </button>
+                </form>
+                {categoryPanel}
+              </div>
+
+              <div className="nav-contact-info">
+                <div className="nav-call-icon">
+                  <Icon width={2}>
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </Icon>
+                </div>
+                <div className="nav-call-details">
+                  <span className="nav-call-label">Call Us Now</span>
+                  <a href="tel:+919692075298" className="nav-call-number">
+                    +91 9692075298
+                  </a>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <nav className="nav-links-menu" aria-label="Main Navigation">
+              <div className="nav-cat-sticky" ref={catWrapRef}>
+                {categoryButton}
+                {categoryPanel}
+              </div>
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.label}
+                  to={item.path}
+                  end={item.path === "/"}
+                  className={({ isActive }) =>
+                    `nav-link-item ${isActive ? "nav-link-item--active" : ""}`
+                  }
+                  onClick={() => handleNavClick(item.path)}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+
+          <div className="nav-actions">
+            <Link
+              to="/wishlist"
+              className="nav-round-btn"
+              aria-label="View Wishlist"
+              onClick={() => handleNavClick("/wishlist")}
+            >
+              <span className="nav-badge">{wishlistCount}</span>
+              <Icon size={19}>
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+              </Icon>
+            </Link>
+
+            <Link
+              to="/cart"
+              className="nav-round-btn"
+              aria-label="View Shopping Cart"
+              onClick={() => handleNavClick("/cart")}
+            >
+              <span className="nav-badge">{cartCount}</span>
+              <Icon size={19}>
+                <circle cx="8" cy="21" r="1" />
+                <circle cx="19" cy="21" r="1" />
+                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+              </Icon>
+            </Link>
+
+            {!isScrolled && currentUser && (
+              <div className="nav-user-menu" ref={userMenuRef}>
                 <button
                   type="button"
-                  ref={catTriggerRef}
-                  className={`nav-search-category ${
-                    isCatOpen ? "is-open" : ""
-                  }`}
-                  aria-label="Browse book categories"
-                  aria-haspopup="true"
-                  aria-expanded={isCatOpen}
-                  aria-controls="category-panel"
-                  onClick={toggleCat}
-                  onMouseEnter={openCatHover}
-                  onMouseLeave={closeCatHover}
+                  className="nav-user-trigger"
+                  onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                  aria-expanded={isUserMenuOpen}
+                  title={`Logged in as ${currentUser.name || currentUser.email}`}
                 >
-                  <GridIcon size={17} />
-                  <span>Categories</span>
-                  <Caret size={13} />
-                </button>
-
-                <input
-                  type="search"
-                  placeholder="Search for books or keywords..."
-                  className="nav-search-input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-
-                <button
-                  type="submit"
-                  className="nav-search-submit"
-                  aria-label="Search"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    aria-hidden="true"
+                  <span className="nav-user-avatar">{userInitial}</span>
+                  <span className="nav-user-name">
+                    {currentUser.firstName ||
+                      currentUser.name?.split(" ")[0] ||
+                      "User"}
+                  </span>
+                  <span
+                    className={`nav-user-caret ${
+                      isUserMenuOpen ? "nav-user-caret--open" : ""
+                    }`}
                   >
-                    <circle cx="11" cy="11" r="7.5" />
-                    <path d="m20 20-3.8-3.8" />
-                  </svg>
+                    ▼
+                  </span>
                 </button>
-              </form>
 
-              {categoryPanel}
-            </div>
-
-            <div className="nav-contact-info">
-              <div className="nav-call-icon">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
+                {isUserMenuOpen && (
+                  <div className="nav-user-dropdown">
+                    <div className="nav-user-header">
+                      <strong>{currentUser.name || "Reader"}</strong>
+                    </div>
+                    {userMenuLinks.map((item) => (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className="nav-user-item"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      className="nav-user-item nav-user-item--logout"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </button>
+                  </div>
+                )}
               </div>
+            )}
 
-              <div className="nav-call-details">
-                <span className="nav-call-label">Call Us Now</span>
-                <a href="tel:+919692075298" className="nav-call-number">
-                  +91 9692075298
-                </a>
-              </div>
-            </div>
+            <button
+              type="button"
+              className={`nav-menu-toggle ${
+                isMobileMenuOpen ? "menu-open" : ""
+              }`}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            >
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
           </div>
-        ) : (
-          <nav className="nav-links-menu" aria-label="Main Navigation">
-            <div className="nav-cat-sticky" ref={catWrapRef}>
+        </div>
+
+        <div
+          className={`nav-drawer-backdrop ${
+            isMobileMenuOpen ? "nav-drawer-backdrop--active" : ""
+          }`}
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+
+        <aside
+          className={`nav-drawer-menu ${
+            isMobileMenuOpen ? "nav-drawer-menu--active" : ""
+          }`}
+          aria-label="Mobile Navigation"
+        >
+          <div className="nav-drawer-content">
+            <div className="drawer-title">
+              <span>Menu</span>
               <button
                 type="button"
-                ref={catTriggerRef}
-                className={`nav-cat-trigger ${isCatOpen ? "is-open" : ""}`}
-                aria-haspopup="true"
-                aria-expanded={isCatOpen}
-                aria-controls="category-panel"
-                onClick={toggleCat}
-                onMouseEnter={openCatHover}
-                onMouseLeave={closeCatHover}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="drawer-close"
+                aria-label="Close menu"
               >
-                <GridIcon size={17} />
-                <span>All Categories</span>
-                <Caret size={13} />
+                &times;
+              </button>
+            </div>
+
+            <div className={`drawer-cat ${mobileCatOpen ? "is-open" : ""}`}>
+              <button
+                type="button"
+                className="drawer-cat-toggle"
+                aria-expanded={mobileCatOpen}
+                onClick={() => setMobileCatOpen((prev) => !prev)}
+              >
+                <span className="drawer-cat-toggle-label">
+                  <GridIcon />
+                  Categories
+                </span>
+                <Chevron className="drawer-cat-caret" />
               </button>
 
-              {categoryPanel}
-            </div>
-
-            {navItems.map((item) => (
-              <NavLink
-                key={item.label}
-                to={item.path}
-                end={item.path === "/"}
-                className={({ isActive }) =>
-                  `nav-link-item ${isActive ? "nav-link-item--active" : ""}`
-                }
-                onClick={() => handleNavClick(item.path)}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-
-        <div className="nav-actions">
-          <Link
-            to="/wishlist"
-            className="nav-round-btn"
-            aria-label="View Wishlist"
-            onClick={() => handleNavClick("/wishlist")}
-          >
-            <span className="nav-badge">{wishlistCount}</span>
-            <svg
-              viewBox="0 0 24 24"
-              width="19"
-              height="19"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              aria-hidden="true"
-            >
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-            </svg>
-          </Link>
-
-          <Link
-            to="/cart"
-            className="nav-round-btn"
-            aria-label="View Shopping Cart"
-            onClick={() => handleNavClick("/cart")}
-          >
-            <span className="nav-badge">{cartCount}</span>
-            <svg
-              viewBox="0 0 24 24"
-              width="19"
-              height="19"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              aria-hidden="true"
-            >
-              <circle cx="8" cy="21" r="1" />
-              <circle cx="19" cy="21" r="1" />
-              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-            </svg>
-          </Link>
-
-          {!isScrolled && currentUser ? (
-            <div className="nav-user-menu" ref={userMenuRef}>
-              <div
-                className="nav-user-trigger"
-                onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                role="button"
-                tabIndex={0}
-                title={`Logged in as ${currentUser.name || currentUser.email}`}
-              >
-                <div className="nav-user-avatar">
-                  {(currentUser.name || currentUser.firstName || "U")[0]}
-                </div>
-                <span className="nav-user-name">
-                  {currentUser.firstName ||
-                    currentUser.name?.split(" ")[0] ||
-                    "User"}
-                </span>
-                <span
-                  className={`nav-user-caret ${
-                    isUserMenuOpen ? "nav-user-caret--open" : ""
-                  }`}
-                  style={{ fontSize: "10px" }}
-                >
-                  ▼
-                </span>
-              </div>
-
-              {isUserMenuOpen && (
-                <div className="nav-user-dropdown">
-                  <div className="nav-user-header">
-                    <strong>{currentUser.name || "Reader"}</strong>
-                  </div>
-                  <Link
-                    to="/profile"
-                    className="nav-user-item"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <span>Profile</span>
-                  </Link>
-                  <Link
-                    to="/addresses"
-                    className="nav-user-item"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <span>My Addresses</span>
-                  </Link>
-                  <Link
-                    to="/orders"
-                    className="nav-user-item"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <span>My Orders</span>
-                  </Link>
-                  <Link
-                    to="/wishlist"
-                    className="nav-user-item"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <span>Wishlist</span>
-                  </Link>
-                  <Link
-                    to="/cart"
-                    className="nav-user-item"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <span>Shopping Cart</span>
-                  </Link>
-                  <button
-                    type="button"
-                    className="nav-user-item nav-user-item--logout"
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      logout();
-                      navigate("/login");
-                    }}
-                  >
-                    <span>Logout</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          <button
-            type="button"
-            className={`nav-menu-toggle ${
-              isMobileMenuOpen ? "menu-open" : ""
-            }`}
-            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={isMobileMenuOpen}
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-          >
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`nav-drawer-backdrop ${
-          isMobileMenuOpen ? "nav-drawer-backdrop--active" : ""
-        }`}
-        onClick={() => setIsMobileMenuOpen(false)}
-        aria-hidden="true"
-      />
-
-      <aside
-        className={`nav-drawer-menu ${
-          isMobileMenuOpen ? "nav-drawer-menu--active" : ""
-        }`}
-        aria-label="Mobile Navigation"
-      >
-        <div className="nav-drawer-content">
-          <div className="drawer-title">
-            <span>Menu</span>
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="drawer-close"
-              aria-label="Close menu"
-            >
-              &times;
-            </button>
-          </div>
-
-          <div className={`drawer-cat ${mobileCatOpen ? "is-open" : ""}`}>
-            <button
-              type="button"
-              className="drawer-cat-toggle"
-              aria-expanded={mobileCatOpen}
-              onClick={() => setMobileCatOpen((prev) => !prev)}
-            >
-              <span className="drawer-cat-toggle-label">
-                <GridIcon size={17} />
-                All Categories
-              </span>
-              <Chevron className="drawer-cat-caret" />
-            </button>
-
-            <div className="drawer-cat-body">
-              <div className="drawer-cat-inner">
-                {categories.length === 0 ? (
-                  <div
-                    style={{
-                      padding: "14px 18px",
-                      color: "#94a3b8",
-                      fontSize: "13px",
-                    }}
-                  >
-                    No categories found
-                  </div>
-                ) : (
-                  categories.map((cat) => {
-                    if (cat.to) {
-                      return (
-                        <Link
-                          key={cat.slug}
-                          to={cat.to}
-                          className="drawer-cat-row"
-                          onClick={() => handleNavClick(cat.to)}
-                        >
-                          <span className="drawer-cat-row-label">
-                            {cat.label}
-                          </span>
-                        </Link>
-                      );
-                    }
-
+              <div className="drawer-cat-body">
+                <div className="drawer-cat-inner">
+                  {categories.length === 0 && (
+                    <div className="cat-book-empty">No categories found</div>
+                  )}
+                  {categories.map((cat) => {
                     const isSubOpen = mobileSubOpen === cat.slug;
-                    const catLabelNorm = normalizeKey(cat.label);
-                    const catBooks = allBooks.filter((book) => {
-                      if (!book.category) return false;
-                      const bCat = normalizeKey(book.category);
-                      return (
-                        bCat === catLabelNorm ||
-                        bCat.includes(catLabelNorm) ||
-                        catLabelNorm.includes(bCat)
-                      );
-                    });
-
+                    const catBooks = booksIn(allBooks, cat.label);
                     return (
                       <div
                         key={cat.slug}
@@ -877,19 +675,14 @@ const Navbar = () => {
                             setMobileSubOpen(isSubOpen ? null : cat.slug)
                           }
                         >
-                          <span className="drawer-cat-row-label">
-                            {cat.label}
-                          </span>
-                          <Chevron size={14} className="drawer-cat-caret" />
+                          <span>{cat.label}</span>
+                          <Chevron className="drawer-cat-caret" />
                         </button>
-
                         <div className="drawer-sub-body">
                           <ul className="drawer-sub-inner">
                             <li>
                               <Link
-                                to={`/shop?category=${encodeURIComponent(
-                                  cat.label
-                                )}`}
+                                to={shopUrl(cat.label)}
                                 className="drawer-sub-link drawer-sub-link--all"
                                 onClick={() => handleNavClick("/shop")}
                               >
@@ -899,9 +692,7 @@ const Navbar = () => {
                             {catBooks.slice(0, 4).map((b) => (
                               <li key={b.id}>
                                 <Link
-                                  to={`/shop?category=${encodeURIComponent(
-                                    cat.label
-                                  )}&search=${encodeURIComponent(b.title)}`}
+                                  to={shopUrl(cat.label, b.title)}
                                   className="drawer-sub-link"
                                   onClick={() => handleNavClick("/shop")}
                                 >
@@ -913,166 +704,76 @@ const Navbar = () => {
                         </div>
                       </div>
                     );
-                  })
-                )}
+                  })}
+                </div>
               </div>
             </div>
-          </div>
 
-          <nav className="drawer-nav-list">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.label}
-                to={item.path}
-                end={item.path === "/"}
-                className={({ isActive }) =>
-                  `nav-drawer-link ${isActive ? "active" : ""}`
-                }
-                onClick={() => handleNavClick(item.path)}
-              >
-                <span>{item.label}</span>
-                <span className="drawer-arrow">&rarr;</span>
-              </NavLink>
-            ))}
-
-            <Link
-              to="/wishlist"
-              className="nav-drawer-link"
-              onClick={() => handleNavClick("/wishlist")}
-            >
-              <span>
-                Wishlist {wishlistCount > 0 ? `(${wishlistCount})` : ""}
-              </span>
-              <span className="drawer-arrow">&rarr;</span>
-            </Link>
-
-            <Link
-              to="/cart"
-              className="nav-drawer-link"
-              onClick={() => handleNavClick("/cart")}
-            >
-              <span>Cart {cartCount > 0 ? `(${cartCount})` : ""}</span>
-              <span className="drawer-arrow">&rarr;</span>
-            </Link>
-
-            {currentUser ? (
-              <div
-                style={{
-                  padding: "14px 16px",
-                  background: "#f0f7fb",
-                  borderRadius: "8px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                  marginTop: "10px",
-                }}
-              >
-                <div
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
+            <nav className="drawer-nav-list">
+              {[
+                ...navItems,
+                {
+                  label: `Wishlist${wishlistCount ? ` (${wishlistCount})` : ""}`,
+                  path: "/wishlist",
+                },
+                {
+                  label: `Cart${cartCount ? ` (${cartCount})` : ""}`,
+                  path: "/cart",
+                },
+              ].map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === "/"}
+                  className={({ isActive }) =>
+                    `nav-drawer-link ${isActive ? "active" : ""}`
+                  }
+                  onClick={() => handleNavClick(item.path)}
                 >
-                  <div
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      borderRadius: "50%",
-                      background: "#17547b",
-                      color: "#fff",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: 700,
-                      fontSize: "14px",
-                    }}
-                  >
-                    {(currentUser.name || currentUser.firstName || "U")[0]}
+                  <span>{item.label}</span>
+                  <span className="drawer-arrow">&rarr;</span>
+                </NavLink>
+              ))}
+
+              {currentUser ? (
+                <div className="drawer-account">
+                  <div className="drawer-account-head">
+                    <span className="nav-user-avatar">{userInitial}</span>
+                    <strong>{currentUser.name}</strong>
                   </div>
-                  <div>
-                    <strong
-                      style={{
-                        fontSize: "14px",
-                        color: "#102a43",
-                        display: "block",
-                      }}
+                  {accountLinks.map((item) => (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      className="nav-drawer-link"
+                      onClick={() => handleNavClick(item.path)}
                     >
-                      {currentUser.name}
-                    </strong>
-                  </div>
+                      <span>{item.label}</span>
+                      <span className="drawer-arrow">&rarr;</span>
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    className="drawer-logout"
+                    onClick={handleLogout}
+                  >
+                    Logout
+                  </button>
                 </div>
+              ) : (
                 <Link
-                  to="/profile"
-                  className="nav-drawer-link"
-                  style={{
-                    padding: "8px 0",
-                    color: "#17547b",
-                    fontWeight: 600,
-                  }}
-                  onClick={() => handleNavClick("/profile")}
+                  to="/login"
+                  className="nav-drawer-signup"
+                  onClick={() => handleNavClick("/login")}
                 >
-                  <span>Profile</span>
-                  <span className="drawer-arrow">&rarr;</span>
+                  Login
                 </Link>
-                <Link
-                  to="/addresses"
-                  className="nav-drawer-link"
-                  style={{
-                    padding: "8px 0",
-                    color: "#17547b",
-                    fontWeight: 600,
-                  }}
-                  onClick={() => handleNavClick("/addresses")}
-                >
-                  <span>My Addresses</span>
-                  <span className="drawer-arrow">&rarr;</span>
-                </Link>
-                <Link
-                  to="/orders"
-                  className="nav-drawer-link"
-                  style={{
-                    padding: "8px 0",
-                    color: "#17547b",
-                    fontWeight: 600,
-                  }}
-                  onClick={() => handleNavClick("/orders")}
-                >
-                  <span>My Orders</span>
-                  <span className="drawer-arrow">&rarr;</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setIsMobileMenuOpen(false);
-                    navigate("/login");
-                  }}
-                  style={{
-                    background: "#c81e1e",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "6px",
-                    padding: "8px 12px",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    width: "100%",
-                    textAlign: "center",
-                  }}
-                >
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className="nav-drawer-signup"
-                onClick={() => handleNavClick("/login")}
-              >
-                Login
-              </Link>
-            )}
-          </nav>
-        </div>
-      </aside>
-    </header>
+              )}
+            </nav>
+          </div>
+        </aside>
+      </header>
+    </div>
   );
 };
 

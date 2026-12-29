@@ -1,0 +1,155 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&display=swap');
+
+.Loader {
+  --Loader-navy: #17537a;
+  --Loader-orange: #f05a14;
+  --Loader-gold: #f5b82e;
+  --Loader-maroon: #732633;
+  --Loader-cream: #f8f1e3;
+  --Loader-size: clamp(160px, 46vmin, 270px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at center, #fffdf8 0%, var(--Loader-cream) 55%, #efe2c8 100%);
+  opacity: 1;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.Loader--leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.Loader-content {
+  margin: auto; /* centers, and stays scrollable on very short screens */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.Loader-emblem {
+  position: relative;
+  width: var(--Loader-size);
+  height: var(--Loader-size);
+  animation: Loader-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+/* Ink-stroke ring in brand colours */
+.Loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 0deg,
+    var(--Loader-gold) 90deg,
+    var(--Loader-orange) 190deg,
+    var(--Loader-maroon) 280deg,
+    var(--Loader-navy) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  animation: Loader-spin 2s cubic-bezier(0.45, 0.05, 0.35, 1) infinite;
+}
+
+/* Fine second ring, turning the other way */
+.Loader-ring--inner {
+  inset: 11px;
+  opacity: 0.6;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation-direction: reverse;
+}
+
+/* Soft golden halo behind the logo */
+.Loader-glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 184, 46, 0.32), transparent 70%);
+  animation: Loader-breathe 2s ease-in-out infinite;
+}
+
+.Loader-circle {
+  position: absolute;
+  inset: 21px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(245, 184, 46, 0.45),
+    0 20px 45px rgba(115, 38, 51, 0.2);
+}
+
+.Loader-logo {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+
+.Loader-tagline {
+  margin: clamp(30px, 7vmin, 46px) 0 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1rem, 4vmin, 1.35rem);
+  font-weight: 500;
+  color: var(--Loader-maroon);
+  animation: Loader-rise 0.6s 0.35s ease-out both;
+}
+
+.Loader-track {
+  width: clamp(160px, 45vmin, 260px);
+  height: 3px;
+  margin-top: clamp(18px, 4vmin, 28px);
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(23, 83, 122, 0.14);
+}
+
+.Loader-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--Loader-navy), var(--Loader-orange), var(--Loader-gold));
+  transform-origin: left;
+  animation: Loader-fill 1.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes Loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes Loader-pop {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes Loader-breathe {
+  0%, 100% { opacity: 0.6; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes Loader-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes Loader-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Loader-emblem,
+  .Loader-ring,
+  .Loader-glow,
+  .Loader-tagline,
+  .Loader-bar {
+    animation: none;
+  }
+}

@@ -5,6 +5,7 @@ import {
   Route,
 } from "react-router-dom";
 
+import Loader from "./Components/Loader/Loader";
 import Topbar from "./Components/Topbar/Topbar";
 import Navbar from "./Components/Navbar/Navbar";
 import Footer from "./Components/Footer/Footer";
@@ -34,6 +35,8 @@ import Addresses from "./Pages/Addresses/Addresses";
 import Orders from "./Pages/Orders/Orders";
 
 import { AuthProvider } from "./context/AuthContext";
+import ArticleSection from "./Pages/ArticleSection/ArticleSection";
+import ArticleDetails from "./Pages/ArticleDetails/ArticleDetails";
 
 const SimplePage = ({ title }) => {
   return (
@@ -54,154 +57,91 @@ const SimplePage = ({ title }) => {
 const App = () => {
   return (
     <AuthProvider>
+      {/* Shows for 1.5 sec on first visit and on page refresh */}
+      <Loader />
+
       <BrowserRouter>
         <Topbar />
 
         <Navbar />
 
-      <Routes>
-        {/* Home */}
-        <Route path="/" element={<Home />} />
+        <Routes>
+          {/* Home */}
+          <Route path="/" element={<Home />} />
 
-        {/* About */}
-        <Route path="/about" element={<Aboutus />} />
+          {/* About */}
+          <Route path="/about" element={<Aboutus />} />
 
-        {/* Shop & Book Details */}
-        <Route path="/shop" element={<Shop />} />
-        <Route path="/shop/:slug" element={<BookDetails />} />
-        <Route path="/book/:slug" element={<BookDetails />} />
-        <Route path="/books/:slug" element={<BookDetails />} />
+          {/* Shop & Book Details */}
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/shop/:slug" element={<BookDetails />} />
+          <Route path="/book/:slug" element={<BookDetails />} />
+          <Route path="/books/:slug" element={<BookDetails />} />
 
-        {/* Blog */}
-        <Route path="/blog" element={<Blog />} />
-        <Route path="/blog/:slug" element={<BlogDetails />} />
-        <Route path="/blogdetails" element={<BlogDetails />} />
+          {/* Blog */}
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogDetails />} />
+          <Route path="/blogdetails" element={<BlogDetails />} />
 
-        {/* FAQ */}
-        <Route path="/faq" element={<Faq />} />
+          {/* FAQ */}
+          <Route path="/faq" element={<Faq />} />
 
-        {/* Contact */}
-        <Route path="/contact" element={<ContactUs />} />
-        <Route path="/contactus" element={<ContactUs />} />
+          {/* Contact */}
+          <Route path="/contact" element={<ContactUs />} />
+          <Route path="/contactus" element={<ContactUs />} />
 
-        {/* Wishlist */}
-        <Route
-          path="/wishlist"
-          element={<Wishlist />}
-        />
+          {/* Wishlist */}
+          <Route path="/wishlist" element={<Wishlist />} />
 
-        {/* Cart */}
-        <Route
-          path="/cart"
-          element={<AddToCart />}
-        />
+          {/* Cart */}
+          <Route path="/cart" element={<AddToCart />} />
+          <Route path="/cart-page" element={<CartPage />} />
 
-        <Route
-          path="/cart-page"
-          element={<CartPage/>}
-        />
+          <Route path="/BlogDetails" element={<BlogDetails />} />
 
-        <Route
-          path="/BlogDetails"
-          element={<BlogDetails />}
-        />
+          {/* Auth: Signup & Login */}
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ForgotPassword />} />
 
-    
-        {/* Auth: Signup & Login */}
-        <Route
-          path="/signup"
-          element={<SignUp/>}
-        />
+          {/* Account */}
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/personal-information" element={<Profile />} />
+          <Route path="/account" element={<Profile />} />
+          <Route path="/addresses" element={<Addresses />} />
+          <Route path="/article" element={<ArticleSection/>} />
+          <Route path="/article-details" element={<ArticleDetails/>} />
 
-        <Route
-          path="/login"
-          element={<Login/>}
-        />
+          {/* Orders */}
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:orderId" element={<Orders />} />
+          <Route path="/my-orders" element={<Orders />} />
+          <Route path="/my-orders/:orderId" element={<Orders />} />
 
-        <Route
-          path="/forgot-password"
-          element={<ForgotPassword/>}
-        />
-        <Route
-          path="/reset-password"
-          element={<ForgotPassword/>}
-        />
+          {/* Policies */}
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-and-conditions" element={<TermAndCondition />} />
 
-        <Route
-          path="/profile"
-          element={<Profile/>}
-        />
-        <Route
-          path="/personal-information"
-          element={<Profile/>}
-        />
-        <Route
-          path="/account"
-          element={<Profile/>}
-        />
+          <Route path="/book-details/:slug" element={<BookDetails />} />
+          <Route path="/book-details" element={<BookDetails />} />
 
-        <Route
-          path="/addresses"
-          element={<Addresses/>}
-        />
+          {/* 404 */}
+          <Route
+            path="*"
+            element={<SimplePage title="404 - Page Not Found" />}
+          />
+        </Routes>
 
-        <Route
-          path="/orders"
-          element={<Orders/>}
-        />
-        <Route
-          path="/orders/:orderId"
-          element={<Orders/>}
-        />
-        <Route
-          path="/my-orders"
-          element={<Orders/>}
-        />
-        <Route
-          path="/my-orders/:orderId"
-          element={<Orders/>}
-        />
+        <FloatingForm />
 
-        <Route
-          path="/refund-policy"
-          element={<RefundPolicy/>}
-        />
+        <Footer />
 
-        <Route
-          path="/privacy-policy"
-          element={<PrivacyPolicy/>}
-        />
+        <FloatingIcons />
 
-        <Route
-          path="/terms-and-conditions"
-          element={<TermAndCondition/>}
-        />
-
-        <Route
-          path="/book-details/:slug"
-          element={<BookDetails/>}
-        />
-        <Route
-          path="/book-details"
-          element={<BookDetails/>}
-        />
-
-        {/* 404 */}
-        <Route
-          path="*"
-          element={<SimplePage title="404 - Page Not Found" />}
-        />
-      </Routes>
-
-           <FloatingForm/>
-
-      <Footer />
-
-          <FloatingIcons/>
-
-         <FloatingSupport/>
-
-    </BrowserRouter>
+        <FloatingSupport />
+      </BrowserRouter>
     </AuthProvider>
   );
 };

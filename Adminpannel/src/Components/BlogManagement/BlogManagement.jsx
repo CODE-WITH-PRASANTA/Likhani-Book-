@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FaSearch,
@@ -10,11 +10,12 @@ import {
   FaTrashAlt,
   FaChevronLeft,
   FaChevronRight,
+  FaChevronDown,
   FaTimes,
   FaPlus,
   FaCalendarAlt,
   FaUser,
-  FaTag
+  FaCheck,
 } from 'react-icons/fa';
 import API, { resolveMediaUrl } from '../../api/axios';
 import './BlogManagement.css';
@@ -23,6 +24,85 @@ const getImageUrl = (imagePath) => {
   return resolveMediaUrl(
     imagePath,
     'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=500&q=80'
+  );
+};
+
+const BlogSelect = ({ value, options, placeholder, ariaLabel, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  const normalized = useMemo(
+    () =>
+      options.map((opt) =>
+        typeof opt === 'string' ? { label: opt, value: opt } : opt
+      ),
+    [options]
+  );
+
+  const active = normalized.find((opt) => opt.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={`BlogManagement-select ${open ? 'is-open' : ''}`}
+    >
+      <button
+        type="button"
+        className="BlogManagement-selectTrigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className={!active ? 'is-placeholder' : ''}>
+          {active ? active.label : placeholder}
+        </span>
+        <FaChevronDown className="BlogManagement-selectChevron" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <ul className="BlogManagement-selectMenu" role="listbox" aria-label={ariaLabel}>
+          {normalized.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <li
+                key={opt.value || '__empty'}
+                role="option"
+                aria-selected={selected}
+                className={`BlogManagement-selectOption ${selected ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span>{opt.label}</span>
+                {selected && <FaCheck aria-hidden="true" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 };
 
@@ -42,6 +122,8 @@ const BlogManagement = () => {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
 
+  const filterWrapperRef = useRef(null);
+
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
@@ -49,9 +131,6 @@ const BlogManagement = () => {
   // View Modal State
   const [viewingBlog, setViewingBlog] = useState(null);
 
-  /* =========================================================
-      FETCH CATEGORIES
-  ========================================================= */
   const fetchCategories = useCallback(async () => {
     try {
       const res = await API.get('/categories');
@@ -63,9 +142,6 @@ const BlogManagement = () => {
     }
   }, []);
 
-  /* =========================================================
-      FETCH BLOGS
-  ========================================================= */
   const fetchBlogs = useCallback(async () => {
     try {
       setLoading(true);
@@ -82,7 +158,7 @@ const BlogManagement = () => {
             ? new Date(b.createdAt).toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
-                year: 'numeric'
+                year: 'numeric',
               })
             : 'Recently',
           status: b.status || 'Published',
@@ -93,7 +169,7 @@ const BlogManagement = () => {
           pageTitle: b.pageTitle || '',
           metaTitle: b.metaTitle || '',
           metaDescription: b.metaDescription || '',
-          metaKeywords: b.metaKeywords || ''
+          metaKeywords: b.metaKeywords || '',
         }));
         setBlogs(fetched);
       }
@@ -109,12 +185,39 @@ const BlogManagement = () => {
     fetchBlogs();
   }, [fetchCategories, fetchBlogs]);
 
-  // Action: Navigate to Blog Posting / Creation Studio for Editing
+  useEffect(() => {
+    if (!showFilterDropdown) return;
+    const onPointerDown = (e) => {
+      if (filterWrapperRef.current && !filterWrapperRef.current.contains(e.target)) {
+        setShowFilterDropdown(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setShowFilterDropdown(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showFilterDropdown]);
+
+  useEffect(() => {
+    if (!viewingBlog) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setViewingBlog(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [viewingBlog]);
+
   const handleEdit = (blog) => {
     navigate(`/blogs/create?edit=${blog.id}`, { state: { editBlog: blog } });
   };
 
-  // Action: Delete Single Blog
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this blog post?')) {
       try {
@@ -129,9 +232,12 @@ const BlogManagement = () => {
     }
   };
 
-  // Bulk Delete
   const handleBulkDelete = async () => {
-    if (window.confirm(`Are you sure you want to delete ${selectedIds.length} selected blog(s)?`)) {
+    if (
+      window.confirm(
+        `Are you sure you want to delete ${selectedIds.length} selected blog(s)?`
+      )
+    ) {
       try {
         await API.post('/blogs/bulk-delete', { ids: selectedIds });
         setSelectedIds([]);
@@ -144,24 +250,6 @@ const BlogManagement = () => {
     }
   };
 
-  // Select Logic
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedIds(paginatedBlogs.map((b) => b.id));
-    } else {
-      setSelectedIds([]);
-    }
-  };
-
-  const handleSelectOne = (id) => {
-    if (selectedIds.includes(id)) {
-      setSelectedIds(selectedIds.filter((i) => i !== id));
-    } else {
-      setSelectedIds([...selectedIds, id]);
-    }
-  };
-
-  // Filtering Data
   const filteredBlogs = useMemo(() => {
     return blogs.filter((blog) => {
       const q = searchQuery.toLowerCase().trim();
@@ -178,20 +266,52 @@ const BlogManagement = () => {
     });
   }, [blogs, searchQuery, filterCategory, filterStatus]);
 
-  // Pagination Logic
   const totalPages = Math.ceil(filteredBlogs.length / itemsPerPage) || 1;
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
   const paginatedBlogs = useMemo(() => {
     return filteredBlogs.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredBlogs, startIndex, itemsPerPage]);
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedIds(paginatedBlogs.map((b) => b.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectOne = (id) => {
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter((i) => i !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
+  };
 
   const counts = useMemo(() => {
     return {
       all: blogs.length,
       published: blogs.filter((b) => b.status === 'Published').length,
-      drafts: blogs.filter((b) => b.status === 'Draft').length
+      drafts: blogs.filter((b) => b.status === 'Draft').length,
     };
   }, [blogs]);
+
+  const categoryDropdownOptions = useMemo(
+    () => [
+      { label: 'All Categories', value: '' },
+      ...categories.map((c) => ({ label: c, value: c })),
+    ],
+    [categories]
+  );
+
+  const statusDropdownOptions = [
+    { label: 'All Statuses', value: '' },
+    { label: 'Published', value: 'Published' },
+    { label: 'Draft', value: 'Draft' },
+  ];
+
+  const hasActiveFilters = Boolean(filterCategory || filterStatus || searchQuery.trim());
 
   return (
     <div className="BlogManagement">
@@ -199,18 +319,19 @@ const BlogManagement = () => {
       <div className="BlogManagement-header">
         <div className="BlogManagement-headerLeft">
           <p className="BlogManagement-breadcrumb">
-            Dashboard <span>&gt;</span> Blogs <span>&gt;</span> Blog Management
+            Dashboard <span aria-hidden="true">/</span> Blogs{' '}
+            <span aria-hidden="true">/</span> Blog Management
           </p>
           <h1>Blog Management</h1>
           <p className="BlogManagement-subtitle">
-            View, filter, search, preview, and manage all your published and draft articles
+            View, filter, search, preview, and manage published and draft articles.
           </p>
         </div>
 
         <div className="BlogManagement-headerRight">
-          <div className="BlogManagement-statsPills">
+          <div className="BlogManagement-statsPills" aria-label="Blog statistics">
             <div className="BlogManagement-statPill">
-              <span className="stat-label">Total Posts</span>
+              <span className="stat-label">Total</span>
               <span className="stat-value">{counts.all}</span>
             </div>
             <div className="BlogManagement-statPill published">
@@ -228,20 +349,20 @@ const BlogManagement = () => {
             className="BlogManagement-btnCreateNew"
             onClick={() => navigate('/blogs/create')}
           >
-            <FaPlus /> Add New Blog Post
+            <FaPlus aria-hidden="true" /> New Post
           </button>
         </div>
       </div>
 
-      {/* FULL WIDTH LIST CARD - NO FORM */}
+      {/* FULL WIDTH LIST CARD */}
       <div className="BlogManagement-container">
         <div className="BlogManagement-listCard">
           {/* List Header Toolbar */}
           <div className="BlogManagement-listHeader">
             <div className="BlogManagement-listTitleGroup">
-              <h2>All Blog Articles ({filteredBlogs.length})</h2>
-              {(filterCategory || filterStatus || searchQuery) && (
-                <span className="BlogManagement-filterNotice">Filtered results active</span>
+              <h2>Articles ({filteredBlogs.length})</h2>
+              {hasActiveFilters && (
+                <span className="BlogManagement-filterNotice">Filtered</span>
               )}
             </div>
 
@@ -252,69 +373,88 @@ const BlogManagement = () => {
                   className="BlogManagement-btnBulkDelete"
                   onClick={handleBulkDelete}
                 >
-                  <FaTrashAlt /> Delete Selected ({selectedIds.length})
+                  <FaTrashAlt aria-hidden="true" /> Delete ({selectedIds.length})
                 </button>
               )}
 
-              {/* Search Box */}
               <div className="BlogManagement-searchBox">
-                <FaSearch />
+                <FaSearch aria-hidden="true" />
                 <input
                   type="text"
-                  placeholder="Search by title, author, category..."
+                  placeholder="Search title, author, category..."
+                  aria-label="Search blog posts"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="BlogManagement-searchClear"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <FaTimes aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
-              {/* Filter Dropdown */}
-              <div className="BlogManagement-filterWrapper">
+              <div className="BlogManagement-filterWrapper" ref={filterWrapperRef}>
                 <button
                   type="button"
                   className={`BlogManagement-filterBtn ${
                     filterCategory || filterStatus ? 'active' : ''
                   }`}
-                  onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                  aria-expanded={showFilterDropdown}
+                  onClick={() => setShowFilterDropdown((prev) => !prev)}
                 >
-                  <FaFilter /> Filters {filterCategory || filterStatus ? '(Active)' : ''}
+                  <FaFilter aria-hidden="true" />
+                  <span>Filters{filterCategory || filterStatus ? ' •' : ''}</span>
+                  <FaChevronDown
+                    className={`BlogManagement-filterChevron ${
+                      showFilterDropdown ? 'is-open' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
 
                 {showFilterDropdown && (
-                  <div className="BlogManagement-filterDropdown">
+                  <div
+                    className="BlogManagement-filterDropdown"
+                    role="dialog"
+                    aria-label="Filter options"
+                  >
                     <div className="BlogManagement-filterItem">
                       <label>Category</label>
-                      <select
+                      <BlogSelect
                         value={filterCategory}
-                        onChange={(e) => {
-                          setFilterCategory(e.target.value);
+                        options={categoryDropdownOptions}
+                        placeholder="All Categories"
+                        ariaLabel="Filter by category"
+                        onChange={(val) => {
+                          setFilterCategory(val);
                           setCurrentPage(1);
                         }}
-                      >
-                        <option value="">All Categories</option>
-                        {categories.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
 
                     <div className="BlogManagement-filterItem">
                       <label>Status</label>
-                      <select
+                      <BlogSelect
                         value={filterStatus}
-                        onChange={(e) => {
-                          setFilterStatus(e.target.value);
+                        options={statusDropdownOptions}
+                        placeholder="All Statuses"
+                        ariaLabel="Filter by status"
+                        onChange={(val) => {
+                          setFilterStatus(val);
                           setCurrentPage(1);
                         }}
-                      >
-                        <option value="">All Statuses</option>
-                        <option value="Published">Published</option>
-                        <option value="Draft">Draft</option>
-                      </select>
+                      />
                     </div>
 
                     <button
@@ -323,6 +463,7 @@ const BlogManagement = () => {
                       onClick={() => {
                         setFilterCategory('');
                         setFilterStatus('');
+                        setSearchQuery('');
                         setShowFilterDropdown(false);
                         setCurrentPage(1);
                       }}
@@ -333,13 +474,13 @@ const BlogManagement = () => {
                 )}
               </div>
 
-              {/* View Mode Toggle */}
-              <div className="BlogManagement-viewToggle">
+              <div className="BlogManagement-viewToggle" role="group" aria-label="View mode">
                 <button
                   type="button"
                   className={viewMode === 'list' ? 'active' : ''}
                   onClick={() => setViewMode('list')}
                   title="Table List View"
+                  aria-label="Table List View"
                 >
                   <FaList />
                 </button>
@@ -348,6 +489,7 @@ const BlogManagement = () => {
                   className={viewMode === 'grid' ? 'active' : ''}
                   onClick={() => setViewMode('grid')}
                   title="Grid Cards View"
+                  aria-label="Grid Cards View"
                 >
                   <FaThLarge />
                 </button>
@@ -369,6 +511,7 @@ const BlogManagement = () => {
                     <th>
                       <input
                         type="checkbox"
+                        aria-label="Select all posts on page"
                         onChange={handleSelectAll}
                         checked={
                           paginatedBlogs.length > 0 &&
@@ -378,7 +521,7 @@ const BlogManagement = () => {
                     </th>
                     <th>#</th>
                     <th>Cover</th>
-                    <th>Title & Excerpt</th>
+                    <th>Title &amp; Excerpt</th>
                     <th>Category</th>
                     <th>Author</th>
                     <th>Date</th>
@@ -396,6 +539,7 @@ const BlogManagement = () => {
                         <td>
                           <input
                             type="checkbox"
+                            aria-label={`Select ${blog.title}`}
                             checked={selectedIds.includes(blog.id)}
                             onChange={() => handleSelectOne(blog.id)}
                           />
@@ -446,6 +590,7 @@ const BlogManagement = () => {
                               className="BlogManagement-actionBtn view"
                               onClick={() => setViewingBlog(blog)}
                               title="Quick View"
+                              aria-label={`Preview ${blog.title}`}
                             >
                               <FaEye />
                             </button>
@@ -454,6 +599,7 @@ const BlogManagement = () => {
                               className="BlogManagement-actionBtn edit"
                               onClick={() => handleEdit(blog)}
                               title="Edit in Blog Posting"
+                              aria-label={`Edit ${blog.title}`}
                             >
                               <FaPencilAlt />
                             </button>
@@ -462,6 +608,7 @@ const BlogManagement = () => {
                               className="BlogManagement-actionBtn delete"
                               onClick={() => handleDelete(blog.id)}
                               title="Delete Post"
+                              aria-label={`Delete ${blog.title}`}
                             >
                               <FaTrashAlt />
                             </button>
@@ -514,7 +661,7 @@ const BlogManagement = () => {
 
                       <div className="BlogManagement-gridCardFooter">
                         <span className="BlogManagement-gridAuthor">
-                          <FaUser /> {blog.author}
+                          <FaUser aria-hidden="true" /> {blog.author}
                         </span>
 
                         <div className="BlogManagement-actionGroup">
@@ -523,6 +670,7 @@ const BlogManagement = () => {
                             className="BlogManagement-actionBtn view"
                             onClick={() => setViewingBlog(blog)}
                             title="Quick View"
+                            aria-label={`Preview ${blog.title}`}
                           >
                             <FaEye />
                           </button>
@@ -531,6 +679,7 @@ const BlogManagement = () => {
                             className="BlogManagement-actionBtn edit"
                             onClick={() => handleEdit(blog)}
                             title="Edit in Blog Posting"
+                            aria-label={`Edit ${blog.title}`}
                           >
                             <FaPencilAlt />
                           </button>
@@ -539,6 +688,7 @@ const BlogManagement = () => {
                             className="BlogManagement-actionBtn delete"
                             onClick={() => handleDelete(blog.id)}
                             title="Delete"
+                            aria-label={`Delete ${blog.title}`}
                           >
                             <FaTrashAlt />
                           </button>
@@ -559,15 +709,17 @@ const BlogManagement = () => {
           <div className="BlogManagement-paginationContainer">
             <span className="BlogManagement-showingText">
               Showing {filteredBlogs.length === 0 ? 0 : startIndex + 1} to{' '}
-              {Math.min(startIndex + itemsPerPage, filteredBlogs.length)} of {filteredBlogs.length} posts
+              {Math.min(startIndex + itemsPerPage, filteredBlogs.length)} of{' '}
+              {filteredBlogs.length} posts
             </span>
 
             {filteredBlogs.length > 0 && (
               <div className="BlogManagement-pagination">
                 <button
                   type="button"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage(currentPage - 1)}
+                  aria-label="Previous page"
+                  disabled={safePage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 >
                   <FaChevronLeft />
                 </button>
@@ -576,7 +728,7 @@ const BlogManagement = () => {
                   <button
                     key={page}
                     type="button"
-                    className={currentPage === page ? 'active' : ''}
+                    className={safePage === page ? 'active' : ''}
                     onClick={() => setCurrentPage(page)}
                   >
                     {page}
@@ -585,8 +737,9 @@ const BlogManagement = () => {
 
                 <button
                   type="button"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage(currentPage + 1)}
+                  aria-label="Next page"
+                  disabled={safePage === totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 >
                   <FaChevronRight />
                 </button>
@@ -598,13 +751,23 @@ const BlogManagement = () => {
 
       {/* View Modal */}
       {viewingBlog && (
-        <div className="BlogManagement-modalOverlay" onClick={() => setViewingBlog(null)}>
-          <div className="BlogManagement-modalCard" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="BlogManagement-modalOverlay"
+          onClick={() => setViewingBlog(null)}
+        >
+          <div
+            className="BlogManagement-modalCard"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Article details"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="BlogManagement-modalHeader">
               <h3>Article Details</h3>
               <button
                 type="button"
                 className="BlogManagement-modalCloseBtn"
+                aria-label="Close preview"
                 onClick={() => setViewingBlog(null)}
               >
                 <FaTimes />
@@ -630,10 +793,10 @@ const BlogManagement = () => {
                   {viewingBlog.category}
                 </span>
                 <span>
-                  <FaCalendarAlt /> {viewingBlog.date}
+                  <FaCalendarAlt aria-hidden="true" /> {viewingBlog.date}
                 </span>
                 <span>
-                  <FaUser /> {viewingBlog.author}
+                  <FaUser aria-hidden="true" /> {viewingBlog.author}
                 </span>
                 <span
                   className={`BlogManagement-statusBadge ${(
@@ -689,14 +852,14 @@ const BlogManagement = () => {
                   handleEdit(b);
                 }}
               >
-                <FaPencilAlt /> Edit This Article in Studio
+                <FaPencilAlt aria-hidden="true" /> Edit in Studio
               </button>
               <button
                 type="button"
                 className="BlogManagement-modalBtnClose"
                 onClick={() => setViewingBlog(null)}
               >
-                Close Preview
+                Close
               </button>
             </div>
           </div>

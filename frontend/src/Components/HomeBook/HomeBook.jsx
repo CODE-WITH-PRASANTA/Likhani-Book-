@@ -1,5 +1,4 @@
-
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaShieldAlt,
@@ -14,6 +13,8 @@ import {
   FaCheck,
   FaTimes,
   FaBookOpen,
+  FaExpand,
+  FaChevronDown,
 } from "react-icons/fa";
 import "./HomeBook.css";
 import { fetchFeaturedBooks } from "../../api/booksService";
@@ -22,6 +23,21 @@ import {
   toggleWishlist as toggleShopWishlist,
   addToCart as addShopToCart,
 } from "../ShopMain/useShopStore";
+
+const FALLBACK_COVER =
+  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=800&q=85";
+
+const handleImageError = (e) => {
+  e.currentTarget.onerror = null;
+  e.currentTarget.src = FALLBACK_COVER;
+};
+
+// Turns "&lsquo;", "<p>", "<br>" etc. from the admin editor into clean text
+const toPlainText = (value = "") => {
+  const withBreaks = String(value).replace(/<br\s*\/?>|<\/p>/gi, "\n");
+  const doc = new DOMParser().parseFromString(withBreaks, "text/html");
+  return (doc.body.textContent || "").trim();
+};
 
 const PERKS = [
   {
@@ -50,6 +66,55 @@ const PERKS = [
   },
 ];
 
+// Description clamped to 4 lines, with "Read more" only when text overflows
+const BookDescription = ({ text }) => {
+  const ref = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const cleanText = toPlainText(text);
+
+  useLayoutEffect(() => {
+    if (expanded) return undefined;
+
+    const measure = () => {
+      const el = ref.current;
+      if (el) setCanExpand(el.scrollHeight > el.clientHeight + 1);
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [cleanText, expanded]);
+
+  if (!cleanText) return null;
+
+  return (
+    <div className="hb-modal__about">
+      <h3 className="hb-modal__about-title">About this book</h3>
+      <p
+        ref={ref}
+        id="hb-modal-desc"
+        className={`hb-modal__desc ${expanded ? "" : "hb-modal__desc--clamped"}`}
+      >
+        {cleanText}
+      </p>
+
+      {canExpand && (
+        <button
+          type="button"
+          className="hb-modal__more-btn"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          aria-controls="hb-modal-desc"
+        >
+          {expanded ? "Read less" : "Read more"}
+          <FaChevronDown className="hb-modal__more-icon" />
+        </button>
+      )}
+    </div>
+  );
+};
+
 const HomeBook = () => {
   const navigate = useNavigate();
   const { wishlist: shopWishlist } = useShopStore();
@@ -58,8 +123,19 @@ const HomeBook = () => {
   const [loading, setLoading] = useState(true);
   const [addedMap, setAddedMap] = useState({});
   const [modalBook, setModalBook] = useState(null);
+  const [zoomed, setZoomed] = useState(false);
+  const [imageInfo, setImageInfo] = useState({ id: null, ratio: 0.75 });
   const [toastMessage, setToastMessage] = useState("");
   const toastTimerRef = useRef(null);
+
+  const isInWishlist = (id) =>
+    Array.isArray(shopWishlist) &&
+    (shopWishlist.includes(id) || shopWishlist.includes(String(id)));
+
+  const closeModal = () => {
+    setZoomed(false);
+    setModalBook(null);
+  };
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -89,11 +165,7 @@ const HomeBook = () => {
         setLoading(true);
         const data = await fetchFeaturedBooks();
         if (isMounted) {
-          if (Array.isArray(data) && data.length > 0) {
-            setBooks(data);
-          } else {
-            setBooks([]);
-          }
+          setBooks(Array.isArray(data) ? data : []);
         }
       } catch (err) {
         console.error("Failed to load featured books:", err);
@@ -109,24 +181,31 @@ const HomeBook = () => {
     };
   }, []);
 
+  // Lock page scroll while the quick view is open
   useEffect(() => {
-    if (!modalBook) return;
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setModalBook(null);
-      }
-    };
+    if (!modalBook) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleEscape);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleEscape);
     };
   }, [modalBook]);
+
+  // Escape closes the zoomed image first, then the quick view
+  useEffect(() => {
+    if (!modalBook) return undefined;
+
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") return;
+      if (zoomed) setZoomed(false);
+      else setModalBook(null);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [modalBook, zoomed]);
 
   const toggleWishlist = (id) => {
     const willBeAdded = toggleShopWishlist(id);
@@ -141,22 +220,20 @@ const HomeBook = () => {
     if (addedMap[id]) return;
 
     addShopToCart(id, 1);
-    setAddedMap((prev) => ({
-      ...prev,
-      [id]: true,
-    }));
-
+    setAddedMap((prev) => ({ ...prev, [id]: true }));
     showToast("Book added to your cart.");
 
     window.setTimeout(() => {
-      setAddedMap((prev) => ({
-        ...prev,
-        [id]: false,
-      }));
+      setAddedMap((prev) => ({ ...prev, [id]: false }));
     }, 1800);
   };
 
+  const modalOldPrice = Number(
+    modalBook?.originalPrice || modalBook?.oldPrice || 0
+  );
 
+  // width / height of the open book's image, used to size the image panel
+  const imageRatio = imageInfo.id === modalBook?.id ? imageInfo.ratio : 0.75;
 
   return (
     <section className="home-book">
@@ -174,9 +251,7 @@ const HomeBook = () => {
 
             <span className="home-book__perk-copy">
               <span className="home-book__perk-title">{perk.title}</span>
-              <span className="home-book__perk-subtitle">
-                {perk.subtitle}
-              </span>
+              <span className="home-book__perk-subtitle">{perk.subtitle}</span>
             </span>
           </div>
         ))}
@@ -184,199 +259,170 @@ const HomeBook = () => {
 
       {(loading || books.length > 0) && (
         <div className="home-book__featured">
-        <div className="home-book__featured-head">
-          <div>
-            <span className="home-book__eyebrow">OUR CURATED COLLECTION</span>
-            <h2 className="home-book__featured-title">Featured Books</h2>
+          <div className="home-book__featured-head">
+            <div>
+              <span className="home-book__eyebrow">OUR CURATED COLLECTION</span>
+              <h2 className="home-book__featured-title">Featured Books</h2>
+            </div>
+
+            <div className="home-book__featured-controls">
+              <button
+                type="button"
+                className="home-book__explore-btn"
+                onClick={() => navigate("/shop")}
+              >
+                Explore More
+                <FaArrowRight className="home-book__explore-icon" />
+              </button>
+            </div>
           </div>
 
-          <div className="home-book__featured-controls">
-            <button
-              type="button"
-              className="home-book__explore-btn"
-              onClick={() => navigate("/shop")}
-            >
-              Explore More
-              <FaArrowRight className="home-book__explore-icon" />
-            </button>
-          </div>
-        </div>
+          <div className="home-book__carousel-wrapper" id="home-book-collection">
+            <div className="home-book__grid">
+              {loading
+                ? Array.from({ length: 8 }).map((_, idx) => (
+                    <article
+                      className="home-book__card home-book__card--skeleton"
+                      key={`skel-${idx}`}
+                    >
+                      <div className="home-book__card-media" />
+                      <div className="home-book__card-body">
+                        <div className="home-book__skel-line" />
+                        <div className="home-book__skel-line home-book__skel-line--wide" />
+                        <div className="home-book__skel-line" />
+                      </div>
+                    </article>
+                  ))
+                : books.slice(0, 8).map((book) => {
+                    const isWished = isInWishlist(book.id);
+                    const isAdded = Boolean(addedMap[book.id]);
+                    const price = Number(book.price || 0);
+                    const oldPrice = Number(
+                      book.originalPrice || book.oldPrice || 0
+                    );
 
-        <div className="home-book__carousel-wrapper" id="home-book-collection">
-          <div className="home-book__grid">
-            {loading ? (
-              // Loading skeleton state (2 rows x 4 columns = 8 cards)
-              Array.from({ length: 8 }).map((_, idx) => (
-                <article className="home-book__card home-book__card--skeleton" key={`skel-${idx}`}>
-                  <div className="home-book__card-media" style={{ background: "#e2e8f0", minHeight: "220px" }} />
-                  <div className="home-book__card-body">
-                    <div style={{ height: "14px", width: "40%", background: "#e2e8f0", borderRadius: "4px", marginBottom: "8px" }} />
-                    <div style={{ height: "18px", width: "80%", background: "#e2e8f0", borderRadius: "4px", marginBottom: "12px" }} />
-                    <div style={{ height: "16px", width: "30%", background: "#e2e8f0", borderRadius: "4px" }} />
-                  </div>
-                </article>
-              ))
-            ) : books.length === 0 ? (
-              <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "40px", color: "#64748b" }}>
-                <p>No featured books available at the moment. Please check back soon!</p>
-              </div>
-            ) : (
-              books.slice(0, 8).map((book) => {
-                const isWished =
-                  Array.isArray(shopWishlist) &&
-                  (shopWishlist.includes(book.id) || shopWishlist.includes(String(book.id)));
-                const isAdded = Boolean(addedMap[book.id]);
-                const displayPrice = Number(book.price || 0);
-                const displayOldPrice = book.originalPrice || book.oldPrice ? Number(book.originalPrice || book.oldPrice) : null;
+                    return (
+                      <article className="home-book__card" key={book.id}>
+                        <div className="home-book__card-media">
+                          <div className="home-book__badges">
+                            {book.isHighestSelling ||
+                            book.badge === "Top Selling" ? (
+                              <span className="home-book__badge home-book__badge--top">
+                                🔥 Top Selling
+                              </span>
+                            ) : book.hot ? (
+                              <span className="home-book__badge home-book__badge--hot">
+                                Bestseller
+                              </span>
+                            ) : null}
 
-                return (
-                  <article className="home-book__card" key={book.id}>
-                    <div className="home-book__card-media">
-                      <div className="home-book__badges">
-                        {book.isHighestSelling || book.badge === "Top Selling" ? (
-                          <span
-                            className="home-book__badge home-book__badge--hot"
-                            style={{
-                              background: "linear-gradient(135deg, #f59e0b, #ea580c, #dc2626)",
-                              fontWeight: 800,
-                              boxShadow: "0 4px 14px rgba(234, 88, 12, 0.4)",
-                            }}
+                            {book.discount ? (
+                              <span className="home-book__badge home-book__badge--sale">
+                                -{book.discount}%
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div
+                            className="home-book__cover-wrapper"
+                            onClick={() => setModalBook(book)}
                           >
-                            🔥 Top Selling
-                          </span>
-                        ) : book.hot ? (
-                          <span className="home-book__badge home-book__badge--hot">
-                            Bestseller
-                          </span>
-                        ) : null}
+                            <img
+                              src={book.image}
+                              alt={`Cover of ${book.title}`}
+                              className="home-book__cover-img"
+                              loading="lazy"
+                              onError={handleImageError}
+                            />
+                          </div>
 
-                        {book.discount ? (
-                          <span className="home-book__badge home-book__badge--sale">
-                            -{book.discount}%
-                          </span>
-                        ) : null}
-                      </div>
+                          <div className="home-book__quick-actions">
+                            <button
+                              type="button"
+                              className={`home-book__quick-btn ${
+                                isWished ? "home-book__quick-btn--active" : ""
+                              }`}
+                              onClick={() => toggleWishlist(book.id)}
+                              aria-pressed={isWished}
+                              aria-label={
+                                isWished
+                                  ? "Remove from wishlist"
+                                  : "Add to wishlist"
+                              }
+                            >
+                              {isWished ? <FaHeart /> : <FaRegHeart />}
+                            </button>
 
-                      <div className="home-book__cover-wrapper" onClick={() => setModalBook(book)} style={{ cursor: "pointer" }}>
-                        <img
-                          src={book.image}
-                          alt={`Cover of ${book.title}`}
-                          className="home-book__cover-img"
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src =
-                              "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=800&q=85";
-                          }}
-                        />
-                        <div
-                          className="home-book__cover-sheen"
-                          aria-hidden="true"
-                        />
-                      </div>
+                            <button
+                              type="button"
+                              className="home-book__quick-btn"
+                              aria-label={`Quick view ${book.title}`}
+                              onClick={() => setModalBook(book)}
+                            >
+                              <FaEye />
+                            </button>
+                          </div>
+                        </div>
 
-                      <div className="home-book__quick-actions">
-                        <button
-                          type="button"
-                          className={`home-book__quick-btn ${
-                            isWished
-                              ? "home-book__quick-btn--active"
-                              : ""
-                          }`}
-                          onClick={() => toggleWishlist(book.id)}
-                          aria-pressed={isWished}
-                          aria-label={
-                            isWished
-                              ? "Remove from wishlist"
-                              : "Add to wishlist"
-                          }
-                        >
-                          {isWished ? <FaHeart style={{ color: "#dc2626" }} /> : <FaRegHeart />}
-                        </button>
+                        <div className="home-book__card-body">
+                          <p className="home-book__genre">
+                            {book.genre || book.category || "Literature"}
+                          </p>
 
+                          <h3
+                            className="home-book__title"
+                            onClick={() => setModalBook(book)}
+                            title={book.title}
+                          >
+                            {book.title}
+                          </h3>
 
-                        <button
-                          type="button"
-                          className="home-book__quick-btn"
-                          aria-label={`Quick view ${book.title}`}
-                          onClick={() => setModalBook(book)}
-                        >
-                          <FaEye />
-                        </button>
-                      </div>
-                    </div>
+                          <p className="home-book__price">
+                            <span className="home-book__price-current">
+                              ₹{price.toFixed(2)}
+                            </span>
 
-                    <div className="home-book__card-body">
-                      <p className="home-book__genre">{book.genre || book.category || "Literature"}</p>
+                            {oldPrice > price && (
+                              <span className="home-book__price-original">
+                                ₹{oldPrice.toFixed(2)}
+                              </span>
+                            )}
+                          </p>
 
-                      <h3
-                        className="home-book__title"
-                        onClick={() => setModalBook(book)}
-                        style={{ cursor: "pointer" }}
-                        title={book.title}
-                      >
-                        {book.title}
-                      </h3>
+                          <div className="home-book__meta">
+                            <span className="home-book__author">
+                              <span className="home-book__avatar">
+                                {(book.author || "A").charAt(0).toUpperCase()}
+                              </span>
+                              {book.author || "Author"}
+                            </span>
+                          </div>
 
-                      <p className="home-book__price">
-                        <span className="home-book__price-current">
-                          ₹{displayPrice.toFixed(2)}
-                        </span>
-
-                        {displayOldPrice && displayOldPrice > displayPrice && (
-                          <span className="home-book__price-original">
-                            ₹{displayOldPrice.toFixed(2)}
-                          </span>
-                        )}
-                      </p>
-
-                      <div className="home-book__meta">
-                        <span className="home-book__author">
-                          <span className="home-book__avatar">
-                            {(book.author || "A").charAt(0).toUpperCase()}
-                          </span>
-                          {book.author || "Author"}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        className={`home-book__add-btn ${
-                          isAdded ? "home-book__add-btn--added" : ""
-                        }`}
-                        onClick={() => handleAddToCart(book.id)}
-                        disabled={isAdded}
-                      >
-                        {isAdded ? (
-                          <>
-                            <FaCheck className="home-book__add-icon" />
-                            Added
-                          </>
-                        ) : (
-                          <>
-                            <FaShoppingBasket className="home-book__add-icon" />
-                            Add To Cart
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            )}
+                          <button
+                            type="button"
+                            className={`home-book__add-btn ${
+                              isAdded ? "home-book__add-btn--added" : ""
+                            }`}
+                            onClick={() => handleAddToCart(book.id)}
+                            disabled={isAdded}
+                          >
+                            {isAdded ? <FaCheck /> : <FaShoppingBasket />}
+                            {isAdded ? "Added" : "Add To Cart"}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+            </div>
           </div>
         </div>
-
-      </div>
       )}
 
       {modalBook && (
-        <div
-          className="hb-modal__backdrop"
-          onClick={() => setModalBook(null)}
-        >
+        <div className="hb-modal__backdrop" onClick={closeModal}>
           <div
             className="hb-modal__container"
+            style={{ "--hb-ratio": imageRatio }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hb-modal-title"
@@ -385,96 +431,112 @@ const HomeBook = () => {
             <button
               type="button"
               className="hb-modal__close-btn"
-              onClick={() => setModalBook(null)}
+              onClick={closeModal}
               aria-label="Close dialog"
             >
               <FaTimes />
             </button>
 
             <div className="hb-modal__grid">
-              <div className="hb-modal__media">
+              <button
+                type="button"
+                className={`hb-modal__media ${
+                  imageRatio > 1.1 ? "hb-modal__media--wide" : ""
+                }`}
+                onClick={() => setZoomed(true)}
+                aria-label="View full image"
+              >
+                {/* blurred copy fills the empty space around the full image */}
                 <img
-                  src={modalBook.image}
+                  src={modalBook.image || FALLBACK_COVER}
+                  alt=""
+                  aria-hidden="true"
+                  className="hb-modal__img-glow"
+                  onError={handleImageError}
+                />
+                <img
+                  src={modalBook.image || FALLBACK_COVER}
                   alt={`Cover of ${modalBook.title}`}
                   className="hb-modal__img"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src =
-                      "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=800&q=85";
+                  key={modalBook.id}
+                  onLoad={(e) => {
+                    const { naturalWidth, naturalHeight } = e.currentTarget;
+                    if (naturalHeight) {
+                      setImageInfo({
+                        id: modalBook.id,
+                        ratio: naturalWidth / naturalHeight,
+                      });
+                    }
                   }}
+                  onError={handleImageError}
                 />
-                <div className="hb-modal__sheen" />
-              </div>
+                <span className="hb-modal__zoom-hint">
+                  <FaExpand /> View full image
+                </span>
+              </button>
 
-              <div className="hb-modal__content">
-                <div className="hb-modal__badge-row">
-                  <span className="hb-modal__genre-tag">
-                    {modalBook.genre || modalBook.category}
-                  </span>
-
-                  {modalBook.hot ? (
-                    <span className="hb-modal__hot-pill">
-                      Bestseller
-                    </span>
-                  ) : null}
-                </div>
-
-                <h2 className="hb-modal__title" id="hb-modal-title">
-                  {modalBook.title}
-                </h2>
-
-                <div className="hb-modal__author-info">
-                  <span className="hb-modal__author-name">
-                    Written by <strong>{modalBook.author}</strong>
-                  </span>
-                </div>
-
-                <div className="hb-modal__price-box">
-                  <span className="hb-modal__current-price">
-                    ₹{Number(modalBook.price || 0).toFixed(2)}
-                  </span>
-
-                  {(modalBook.originalPrice || modalBook.oldPrice) && (
-                    <span className="hb-modal__orig-price">
-                      ₹{Number(modalBook.originalPrice || modalBook.oldPrice).toFixed(2)}
-                    </span>
-                  )}
-
-                  {modalBook.discount ? (
-                    <span className="hb-modal__save-badge">
-                      Save {modalBook.discount}%
-                    </span>
-                  ) : null}
-                </div>
-
-                <p className="hb-modal__desc">
-                  {modalBook.description}
-                </p>
-
-                <div className="hb-modal__specs-grid">
-                  <div className="hb-modal__spec-item">
-                    <FaBookOpen className="hb-modal__spec-icon" />
-                    <div>
-                      <span className="hb-modal__spec-label">
-                        Length
+              <div className="hb-modal__panel">
+                <div className="hb-modal__content" key={modalBook.id}>
+                  <div className="hb-modal__badge-row">
+                    {(modalBook.genre || modalBook.category) && (
+                      <span className="hb-modal__genre-tag">
+                        {modalBook.genre || modalBook.category}
                       </span>
-                      <span className="hb-modal__spec-val">
-                        {modalBook.pages || 240} Pages
+                    )}
+                    {modalBook.hot ? (
+                      <span className="hb-modal__hot-pill">Bestseller</span>
+                    ) : null}
+                  </div>
+
+                  <h2 className="hb-modal__title" id="hb-modal-title">
+                    {modalBook.title}
+                  </h2>
+
+                  <p className="hb-modal__author-name">
+                    Written by <strong>{modalBook.author || "Author"}</strong>
+                  </p>
+
+                  <div className="hb-modal__price-box">
+                    <span className="hb-modal__current-price">
+                      ₹{Number(modalBook.price || 0).toFixed(2)}
+                    </span>
+
+                    {modalOldPrice > Number(modalBook.price || 0) && (
+                      <span className="hb-modal__orig-price">
+                        ₹{modalOldPrice.toFixed(2)}
                       </span>
+                    )}
+
+                    {modalBook.discount ? (
+                      <span className="hb-modal__save-badge">
+                        Save {modalBook.discount}%
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="hb-modal__specs-grid">
+                    <div className="hb-modal__spec-item">
+                      <FaBookOpen className="hb-modal__spec-icon" />
+                      <div>
+                        <span className="hb-modal__spec-label">Length</span>
+                        <span className="hb-modal__spec-val">
+                          {modalBook.pages || 240} Pages
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="hb-modal__spec-item">
+                      <FaShieldAlt className="hb-modal__spec-icon" />
+                      <div>
+                        <span className="hb-modal__spec-label">Publisher</span>
+                        <span className="hb-modal__spec-val">
+                          {modalBook.publisher || "Lekhani Publications"}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="hb-modal__spec-item">
-                    <FaShieldAlt className="hb-modal__spec-icon" />
-                    <div>
-                      <span className="hb-modal__spec-label">
-                        Publisher
-                      </span>
-                      <span className="hb-modal__spec-val">
-                        {modalBook.publisher || "Lekhani Publications"}
-                      </span>
-                    </div>
-                  </div>
+                  <BookDescription text={modalBook.description} />
                 </div>
 
                 <div className="hb-modal__footer-actions">
@@ -483,7 +545,7 @@ const HomeBook = () => {
                     className="hb-modal__buy-btn"
                     onClick={() => {
                       handleAddToCart(modalBook.id);
-                      setModalBook(null);
+                      closeModal();
                     }}
                   >
                     <FaShoppingBasket />
@@ -493,22 +555,38 @@ const HomeBook = () => {
                   <button
                     type="button"
                     className={`hb-modal__wish-btn ${
-                      Array.isArray(shopWishlist) && shopWishlist.includes(modalBook.id) ? "active" : ""
+                      isInWishlist(modalBook.id) ? "active" : ""
                     }`}
                     onClick={() => toggleWishlist(modalBook.id)}
                     aria-label="Toggle wishlist"
-                    aria-pressed={Boolean(Array.isArray(shopWishlist) && shopWishlist.includes(modalBook.id))}
+                    aria-pressed={isInWishlist(modalBook.id)}
                   >
-                    {Array.isArray(shopWishlist) && shopWishlist.includes(modalBook.id) ? (
-                      <FaHeart style={{ color: "#dc2626" }} />
-                    ) : (
-                      <FaRegHeart />
-                    )}
+                    {isInWishlist(modalBook.id) ? <FaHeart /> : <FaRegHeart />}
                   </button>
                 </div>
               </div>
             </div>
           </div>
+
+          {zoomed && (
+            <div
+              className="hb-zoom"
+              onClick={(event) => {
+                event.stopPropagation();
+                setZoomed(false);
+              }}
+            >
+              <img
+                src={modalBook.image || FALLBACK_COVER}
+                alt={`Full cover of ${modalBook.title}`}
+                className="hb-zoom__img"
+                onError={handleImageError}
+              />
+              <button type="button" className="hb-zoom__close" aria-label="Close full image">
+                <FaTimes />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -516,4 +594,3 @@ const HomeBook = () => {
 };
 
 export default HomeBook;
-

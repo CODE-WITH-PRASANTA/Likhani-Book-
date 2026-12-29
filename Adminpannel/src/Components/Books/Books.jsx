@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import {
@@ -19,31 +19,132 @@ import {
   Upload,
   Image as ImageIcon,
   AlertTriangle,
-  CircleCheck,
-  CircleX,
-  Info,
-  Package,
-  User,
-  Hash,
-  IndianRupee,
-  Layers,
+  Check,
 } from "lucide-react";
 
 import API, { resolveMediaUrl } from "../../api/axios";
 import "./Books.css";
 
-const getImageUrl = (imagePath) => {
-  return resolveMediaUrl(
-    imagePath,
-    "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=300&q=85"
+const FALLBACK_BOOK_IMAGE =
+  "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=300&q=85";
+
+const getImageUrl = (imagePath) =>
+  resolveMediaUrl(imagePath, FALLBACK_BOOK_IMAGE);
+
+const slugifyClass = (value, fallback) =>
+  (value || fallback)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/* ================= PREMIUM CUSTOM DROPDOWN ================= */
+const PremiumDropdown = ({
+  value,
+  options,
+  onChange,
+  placeholder = "Select option",
+  ariaLabel,
+  className = "",
+  align = "left",
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const normalizedOptions = useMemo(
+    () =>
+      options.map((opt) =>
+        typeof opt === "string" ? { label: opt, value: opt } : opt
+      ),
+    [options]
+  );
+
+  const selectedOption = normalizedOptions.find((opt) => opt.value === value);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
+
+  return (
+    <div
+      ref={dropdownRef}
+      className={`Books__dropdown ${isOpen ? "Books__dropdown--open" : ""} ${
+        align === "right" ? "Books__dropdown--alignRight" : ""
+      } ${className}`}
+    >
+      <button
+        type="button"
+        className="Books__dropdownTrigger"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={ariaLabel || placeholder}
+      >
+        <span
+          className={`Books__dropdownValue ${
+            !selectedOption ? "Books__dropdownValue--placeholder" : ""
+          }`}
+        >
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown
+          size={15}
+          className="Books__dropdownChevron"
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen && (
+        <ul className="Books__dropdownMenu" role="listbox" aria-label={ariaLabel}>
+          {normalizedOptions.map((option) => {
+            const isSelected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                role="option"
+                aria-selected={isSelected}
+                className={`Books__dropdownOption ${
+                  isSelected ? "Books__dropdownOption--selected" : ""
+                }`}
+                onClick={() => {
+                  onChange(option.value);
+                  setIsOpen(false);
+                }}
+              >
+                <span>{option.label}</span>
+                {isSelected && <Check size={14} className="Books__dropdownCheck" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 };
 
 const Books = () => {
   const navigate = useNavigate();
-  /* =========================================================
-     STATES
-  ========================================================= */
 
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -96,10 +197,6 @@ const Books = () => {
   const [errors, setErrors] = useState({});
   const ITEMS_PER_PAGE = 8;
 
-  /* =========================================================
-     API: FETCH DYNAMIC CATEGORIES
-  ========================================================= */
-
   const fetchCategories = useCallback(async () => {
     try {
       const res = await API.get("/categories");
@@ -114,10 +211,6 @@ const Books = () => {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
-
-  /* =========================================================
-     API: FETCH BOOKS WITH SEARCH, FILTER, SORT, PAGINATION
-  ========================================================= */
 
   const fetchBooks = useCallback(async () => {
     try {
@@ -169,16 +262,23 @@ const Books = () => {
     return () => clearTimeout(timer);
   }, [fetchBooks]);
 
-  /* =========================================================
-     PAGINATION & SELECTION
-  ========================================================= */
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const totalPages = pagination.totalPages || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
   const currentBooks = books;
 
-  const currentBookIds = currentBooks.map((book) => book.id);
+  const currentBookIds = useMemo(
+    () => currentBooks.map((book) => book.id),
+    [currentBooks]
+  );
 
   const isAllSelected =
     currentBookIds.length > 0 &&
@@ -186,6 +286,30 @@ const Books = () => {
 
   const isSomeSelected =
     currentBookIds.some((id) => selectedIds.includes(id)) && !isAllSelected;
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (searchTerm.trim()) count += 1;
+    if (categoryFilter !== "All Categories") count += 1;
+    if (statusFilter !== "All Status") count += 1;
+    if (stockFilter !== "All Stock") count += 1;
+    return count;
+  }, [searchTerm, categoryFilter, statusFilter, stockFilter]);
+
+  const categoryOptions = useMemo(
+    () => ["All Categories", ...categories],
+    [categories]
+  );
+
+  const statusOptions = ["All Status", "Published", "Draft", "Out of Stock"];
+  const stockOptions = ["All Stock", "In Stock", "Low Stock", "Out of Stock"];
+  const sortOptions = [
+    "Sort By: Latest",
+    "Sort By: A-Z",
+    "Sort By: Price Low",
+    "Sort By: Price High",
+    "Sort By: Stock",
+  ];
 
   const handleSelectAll = () => {
     if (isAllSelected) {
@@ -207,44 +331,21 @@ const Books = () => {
     );
   };
 
-  const clearSelection = () => {
-    setSelectedIds([]);
-  };
-
-  /* =========================================================
-     STATISTICS
-  ========================================================= */
+  const clearSelection = () => setSelectedIds([]);
 
   const totalBooks = serverStats.total || 0;
   const publishedBooks = serverStats.published || 0;
   const draftBooks = serverStats.draft || 0;
   const outOfStockBooks = serverStats.outOfStock || 0;
 
-  /* =========================================================
-     FORM HANDLERS
-  ========================================================= */
-
   const handleInputChange = (event) => {
     const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-
-    setErrors((previous) => ({
-      ...previous,
-      [name]: "",
-    }));
+    setFormData((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "" }));
   };
-
-  /* =========================================================
-     IMAGE UPLOAD
-  ========================================================= */
 
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -263,21 +364,19 @@ const Books = () => {
       return;
     }
 
-    setImageFile(file);
-    const previewUrl = URL.createObjectURL(file);
-    setImagePreview(previewUrl);
+    if (imagePreview && imagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreview);
+    }
 
-    setErrors((previous) => ({
-      ...previous,
-      image: "",
-    }));
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    setErrors((previous) => ({ ...previous, image: "" }));
   };
 
-  /* =========================================================
-     RESET FORM
-  ========================================================= */
-
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
+    if (imagePreview && imagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreview);
+    }
     setFormData({
       title: "",
       isbn: "",
@@ -293,19 +392,12 @@ const Books = () => {
       year: new Date().getFullYear(),
       image: "",
     });
-
     setImageFile(null);
     setImagePreview("");
     setErrors({});
-  };
+  }, [categories, imagePreview]);
 
-  /* =========================================================
-     OPEN MODALS
-  ========================================================= */
-
-  const openAddModal = () => {
-    navigate("/book-posting");
-  };
+  const openAddModal = () => navigate("/book-posting");
 
   const openViewModal = (book) => {
     setSelectedBook(book);
@@ -316,10 +408,7 @@ const Books = () => {
     if (!book) return;
     const bookId = book.id || book._id;
     navigate(`/book-posting?edit=${bookId}`, {
-      state: {
-        editBook: book,
-        bookId: bookId,
-      },
+      state: { editBook: book, bookId },
     });
   };
 
@@ -328,84 +417,77 @@ const Books = () => {
     setModalType("delete");
   };
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setModalType(null);
     setSelectedBook(null);
     resetForm();
-  };
+  }, [resetForm]);
 
-  /* =========================================================
-     VALIDATE FORM
-  ========================================================= */
+  useEffect(() => {
+    if (!modalType) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeModal();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalType, closeModal]);
 
   const validateForm = () => {
     const newErrors = {};
-
-    if (!formData.title?.trim()) {
-      newErrors.title = "Book title is required.";
-    }
-
-    if (!formData.author?.trim()) {
-      newErrors.author = "Author is required.";
-    }
-
+    if (!formData.title?.trim()) newErrors.title = "Book title is required.";
+    if (!formData.author?.trim()) newErrors.author = "Author is required.";
     if (!formData.category?.trim() && categories.length > 0) {
       newErrors.category = "Please select a category.";
     }
-
     if (
       formData.price === "" ||
-      isNaN(Number(formData.price)) ||
+      Number.isNaN(Number(formData.price)) ||
       Number(formData.price) < 0
     ) {
       newErrors.price = "Enter a valid positive price.";
     }
-
     if (
       formData.stock === "" ||
-      isNaN(Number(formData.stock)) ||
+      Number.isNaN(Number(formData.stock)) ||
       Number(formData.stock) < 0
     ) {
       newErrors.stock = "Enter a valid stock number.";
     }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  /* =========================================================
-     API: ADD BOOK
-  ========================================================= */
+  const buildFormPayload = () => {
+    const payload = new FormData();
+    payload.append("title", formData.title.trim());
+    payload.append("isbn", formData.isbn.trim());
+    payload.append("author", formData.author.trim());
+    payload.append("category", formData.category || categories[0] || "General");
+    payload.append("price", Number(formData.price));
+    payload.append("stock", Number(formData.stock));
+    payload.append("status", formData.status);
+    payload.append("description", formData.description.trim());
+    payload.append("publisher", formData.publisher.trim());
+    payload.append("pages", Number(formData.pages) || 0);
+    payload.append("language", formData.language.trim() || "English");
+    payload.append("year", Number(formData.year) || new Date().getFullYear());
+
+    if (imageFile) {
+      payload.append("image", imageFile);
+    } else if (formData.image) {
+      payload.append("image", formData.image);
+    }
+    return payload;
+  };
 
   const handleAddBook = async (event) => {
     event.preventDefault();
     if (!validateForm()) return;
 
     try {
-      const payload = new FormData();
-      payload.append("title", formData.title.trim());
-      payload.append("isbn", formData.isbn.trim());
-      payload.append("author", formData.author.trim());
-      payload.append("category", formData.category || categories[0] || "General");
-      payload.append("price", Number(formData.price));
-      payload.append("stock", Number(formData.stock));
-      payload.append("status", formData.status);
-      payload.append("description", formData.description.trim());
-      payload.append("publisher", formData.publisher.trim());
-      payload.append("pages", Number(formData.pages) || 0);
-      payload.append("language", formData.language.trim() || "English");
-      payload.append("year", Number(formData.year) || new Date().getFullYear());
-
-      if (imageFile) {
-        payload.append("image", imageFile);
-      } else if (formData.image) {
-        payload.append("image", formData.image);
-      }
-
-      const res = await API.post("/books", payload, {
+      const res = await API.post("/books", buildFormPayload(), {
         headers: { "Content-Type": "multipart/form-data" },
       });
-
       if (res.data?.success) {
         closeModal();
         setCurrentPage(1);
@@ -417,40 +499,15 @@ const Books = () => {
     }
   };
 
-  /* =========================================================
-     API: UPDATE BOOK
-  ========================================================= */
-
   const handleUpdateBook = async (event) => {
     event.preventDefault();
     if (!validateForm() || !selectedBook) return;
 
     try {
-      const payload = new FormData();
-      payload.append("title", formData.title.trim());
-      payload.append("isbn", formData.isbn.trim());
-      payload.append("author", formData.author.trim());
-      payload.append("category", formData.category || categories[0] || "General");
-      payload.append("price", Number(formData.price));
-      payload.append("stock", Number(formData.stock));
-      payload.append("status", formData.status);
-      payload.append("description", formData.description.trim());
-      payload.append("publisher", formData.publisher.trim());
-      payload.append("pages", Number(formData.pages) || 0);
-      payload.append("language", formData.language.trim() || "English");
-      payload.append("year", Number(formData.year) || new Date().getFullYear());
-
-      if (imageFile) {
-        payload.append("image", imageFile);
-      } else if (formData.image) {
-        payload.append("image", formData.image);
-      }
-
       const bookId = selectedBook.id || selectedBook._id;
-      const res = await API.put(`/books/${bookId}`, payload, {
+      const res = await API.put(`/books/${bookId}`, buildFormPayload(), {
         headers: { "Content-Type": "multipart/form-data" },
       });
-
       if (res.data?.success) {
         closeModal();
         await fetchBooks();
@@ -461,17 +518,11 @@ const Books = () => {
     }
   };
 
-  /* =========================================================
-     API: DELETE BOOK
-  ========================================================= */
-
   const handleDeleteBook = async () => {
     if (!selectedBook) return;
-
     try {
       const bookId = selectedBook.id || selectedBook._id;
       const res = await API.delete(`/books/${bookId}`);
-
       if (res.data?.success) {
         setSelectedIds((previous) => previous.filter((id) => id !== bookId));
         closeModal();
@@ -483,14 +534,13 @@ const Books = () => {
     }
   };
 
-  /* =========================================================
-     API: BULK DELETE
-  ========================================================= */
-
   const handleBulkDelete = async () => {
     if (!selectedIds.length) return;
-    if (!window.confirm(`Permanently delete ${selectedIds.length} selected books?`)) return;
-
+    if (
+      !window.confirm(`Permanently delete ${selectedIds.length} selected books?`)
+    ) {
+      return;
+    }
     try {
       const res = await API.post("/books/bulk-delete", { ids: selectedIds });
       if (res.data?.success) {
@@ -502,10 +552,6 @@ const Books = () => {
       alert(err.response?.data?.message || "Failed to delete selected books");
     }
   };
-
-  /* =========================================================
-     API: STATUS TOGGLE
-  ========================================================= */
 
   const toggleBookStatus = async (book) => {
     try {
@@ -519,10 +565,6 @@ const Books = () => {
     }
   };
 
-  /* =========================================================
-     EXPORT CSV
-  ========================================================= */
-
   const handleExport = () => {
     const headers = [
       "ID",
@@ -534,7 +576,6 @@ const Books = () => {
       "Stock",
       "Status",
     ];
-
     const rows = books.map((book) => [
       book.id,
       book.title,
@@ -545,7 +586,6 @@ const Books = () => {
       book.stock,
       book.status,
     ]);
-
     const csv = [headers, ...rows]
       .map((row) =>
         row
@@ -554,10 +594,7 @@ const Books = () => {
       )
       .join("\n");
 
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -568,10 +605,6 @@ const Books = () => {
     URL.revokeObjectURL(url);
   };
 
-  /* =========================================================
-     RESET FILTERS
-  ========================================================= */
-
   const resetFilters = () => {
     setSearchTerm("");
     setCategoryFilter("All Categories");
@@ -581,41 +614,41 @@ const Books = () => {
     setCurrentPage(1);
   };
 
-  const previousPage = () => {
-    setCurrentPage((page) => Math.max(1, page - 1));
-  };
-
-  const nextPage = () => {
+  const previousPage = () => setCurrentPage((page) => Math.max(1, page - 1));
+  const nextPage = () =>
     setCurrentPage((page) => Math.min(totalPages, page + 1));
-  };
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat("en-IN", {
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(price || 0);
-  };
 
   return (
     <div className="Books">
       {/* HEADER */}
       <section className="Books__header">
         <div className="Books__headerLeft">
+          <div className="Books__eyebrow">CATALOG INVENTORY</div>
           <h1 className="Books__title">Books</h1>
           <p className="Books__subtitle">
-            Manage your books. Add, edit or remove books from your store.
+            Manage your books. Add, edit, or remove titles across your store.
           </p>
         </div>
 
         <div className="Books__headerRight">
-          <div className="Books__breadcrumb">
+          <nav className="Books__breadcrumb" aria-label="Breadcrumb">
             <span>Dashboard</span>
-            <span>›</span>
+            <span aria-hidden="true">›</span>
             <strong>Books</strong>
-          </div>
+          </nav>
 
-          <button className="Books__addButton" onClick={openAddModal}>
+          <button
+            type="button"
+            className="Books__addButton"
+            onClick={openAddModal}
+          >
             <Plus size={18} />
             Add Book
           </button>
@@ -623,57 +656,57 @@ const Books = () => {
       </section>
 
       {/* STATISTICS */}
-      <section className="Books__stats">
+      <section className="Books__stats" aria-label="Inventory summary">
         <div className="Books__statCard Books__statCard--blue">
           <div className="Books__statIcon">
-            <BookOpen size={23} />
+            <BookOpen size={22} />
           </div>
           <div className="Books__statInfo">
             <span>Total Books</span>
             <strong>{totalBooks}</strong>
           </div>
-          <BookOpen className="Books__statWatermark" />
+          <BookOpen className="Books__statWatermark" aria-hidden="true" />
         </div>
 
         <div className="Books__statCard Books__statCard--green">
           <div className="Books__statIcon">
-            <CheckCircle2 size={23} />
+            <CheckCircle2 size={22} />
           </div>
           <div className="Books__statInfo">
             <span>Published</span>
             <strong>{publishedBooks}</strong>
           </div>
-          <BookOpen className="Books__statWatermark" />
+          <BookOpen className="Books__statWatermark" aria-hidden="true" />
         </div>
 
         <div className="Books__statCard Books__statCard--orange">
           <div className="Books__statIcon">
-            <Clock3 size={23} />
+            <Clock3 size={22} />
           </div>
           <div className="Books__statInfo">
             <span>Draft</span>
             <strong>{draftBooks}</strong>
           </div>
-          <BookOpen className="Books__statWatermark" />
+          <BookOpen className="Books__statWatermark" aria-hidden="true" />
         </div>
 
         <div className="Books__statCard Books__statCard--red">
           <div className="Books__statIcon">
-            <AlertCircle size={23} />
+            <AlertCircle size={22} />
           </div>
           <div className="Books__statInfo">
             <span>Out of Stock</span>
             <strong>{outOfStockBooks}</strong>
           </div>
-          <BookOpen className="Books__statWatermark" />
+          <BookOpen className="Books__statWatermark" aria-hidden="true" />
         </div>
       </section>
 
       {/* TOOLBAR */}
-      <section className="Books__toolbar">
+      <section className="Books__toolbar" aria-label="Book filters and actions">
         <div className="Books__filters">
           <div className="Books__search">
-            <Search size={18} />
+            <Search size={18} aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
@@ -682,86 +715,68 @@ const Books = () => {
                 setCurrentPage(1);
               }}
               placeholder="Search books by title, author, ISBN..."
+              aria-label="Search books"
             />
             {searchTerm && (
               <button
+                type="button"
                 className="Books__searchClear"
                 onClick={() => {
                   setSearchTerm("");
                   setCurrentPage(1);
                 }}
+                aria-label="Clear search"
               >
                 <X size={14} />
               </button>
             )}
           </div>
 
-          <div className="Books__filterSelect">
-            <select
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option>All Categories</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={15} />
-          </div>
+          <PremiumDropdown
+            value={categoryFilter}
+            options={categoryOptions}
+            onChange={(val) => {
+              setCategoryFilter(val);
+              setCurrentPage(1);
+            }}
+            ariaLabel="Filter by category"
+            className="Books__filterDropdown"
+          />
 
-          <div className="Books__filterSelect">
-            <select
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option>All Status</option>
-              <option>Published</option>
-              <option>Draft</option>
-              <option>Out of Stock</option>
-            </select>
-            <ChevronDown size={15} />
-          </div>
+          <PremiumDropdown
+            value={statusFilter}
+            options={statusOptions}
+            onChange={(val) => {
+              setStatusFilter(val);
+              setCurrentPage(1);
+            }}
+            ariaLabel="Filter by status"
+            className="Books__filterDropdown"
+            align="right"
+          />
 
-          <div className="Books__filterSelect">
-            <select
-              value={stockFilter}
-              onChange={(event) => {
-                setStockFilter(event.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option>All Stock</option>
-              <option>In Stock</option>
-              <option>Low Stock</option>
-              <option>Out of Stock</option>
-            </select>
-            <ChevronDown size={15} />
-          </div>
+          <PremiumDropdown
+            value={stockFilter}
+            options={stockOptions}
+            onChange={(val) => {
+              setStockFilter(val);
+              setCurrentPage(1);
+            }}
+            ariaLabel="Filter by stock"
+            className="Books__filterDropdown"
+          />
 
-          <div className="Books__filterSelect Books__filterSelect--sort">
-            <select
-              value={sortFilter}
-              onChange={(event) => {
-                setSortFilter(event.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option>Sort By: Latest</option>
-              <option>Sort By: A-Z</option>
-              <option>Sort By: Price Low</option>
-              <option>Sort By: Price High</option>
-              <option>Sort By: Stock</option>
-            </select>
-            <ChevronDown size={15} />
-          </div>
+          <PremiumDropdown
+            value={sortFilter}
+            options={sortOptions}
+            onChange={(val) => {
+              setSortFilter(val);
+              setCurrentPage(1);
+            }}
+            ariaLabel="Sort books"
+            className="Books__filterDropdown Books__filterDropdown--sort"
+            align="right"
+          />
         </div>
 
         <div className="Books__toolbarActions">
@@ -770,25 +785,40 @@ const Books = () => {
               <CheckCircle2 size={15} />
               <span>{selectedIds.length} selected</span>
               <button
+                type="button"
+                className="Books__bulkDeleteBtn"
                 onClick={handleBulkDelete}
                 title="Delete selected"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "#dc2626",
-                  marginLeft: "4px",
-                }}
+                aria-label="Delete selected books"
               >
                 <Trash2 size={13} />
               </button>
-              <button onClick={clearSelection} title="Clear selection">
+              <button
+                type="button"
+                onClick={clearSelection}
+                title="Clear selection"
+                aria-label="Clear selection"
+              >
                 <X size={13} />
               </button>
             </div>
           )}
 
-          <button className="Books__exportButton" onClick={handleExport}>
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              className="Books__resetChip"
+              onClick={resetFilters}
+            >
+              Reset ({activeFilterCount})
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="Books__exportButton"
+            onClick={handleExport}
+          >
             <Download size={16} />
             Export Excel
           </button>
@@ -806,41 +836,39 @@ const Books = () => {
                     type="checkbox"
                     checked={isAllSelected}
                     ref={(input) => {
-                      if (input) {
-                        input.indeterminate = isSomeSelected;
-                      }
+                      if (input) input.indeterminate = isSomeSelected;
                     }}
                     onChange={handleSelectAll}
                     aria-label="Select all books"
                   />
                 </th>
                 <th>#</th>
-                <th>Image</th>
+                <th>Cover</th>
                 <th>Book Title</th>
                 <th>Author</th>
                 <th>Category</th>
                 <th>Price</th>
                 <th>Stock</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th className="Books__actionsHeader">Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan="10" style={{ textAlign: "center", padding: "40px" }}>
-                    Loading books...
-                  </td>
-                </tr>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={`skel-${idx}`} className="Books__skeletonRow">
+                    <td colSpan="10">
+                      <div className="Books__skeletonBar" />
+                    </td>
+                  </tr>
+                ))
               ) : currentBooks.length > 0 ? (
                 currentBooks.map((book, index) => (
                   <tr
                     key={book.id}
                     className={
-                      selectedIds.includes(book.id)
-                        ? "Books__rowSelected"
-                        : ""
+                      selectedIds.includes(book.id) ? "Books__rowSelected" : ""
                     }
                   >
                     <td>
@@ -848,6 +876,7 @@ const Books = () => {
                         type="checkbox"
                         checked={selectedIds.includes(book.id)}
                         onChange={() => handleSelectOne(book.id)}
+                        aria-label={`Select ${book.title}`}
                       />
                     </td>
 
@@ -862,9 +891,9 @@ const Books = () => {
                         <img
                           src={getImageUrl(book.image)}
                           alt={book.title}
+                          loading="lazy"
                           onError={(e) => {
-                            e.target.src =
-                              "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=300&q=85";
+                            e.currentTarget.src = FALLBACK_BOOK_IMAGE;
                           }}
                         />
                       </div>
@@ -883,9 +912,10 @@ const Books = () => {
 
                     <td>
                       <span
-                        className={`Books__category Books__category--${(book.category || "general")
-                          .toLowerCase()
-                          .replace(/[^a-z]/g, "-")}`}
+                        className={`Books__category Books__category--${slugifyClass(
+                          book.category,
+                          "general"
+                        )}`}
                       >
                         {book.category}
                       </span>
@@ -914,14 +944,16 @@ const Books = () => {
                     <td>
                       <div className="Books__statusWrapper">
                         <span
-                          className={`Books__status Books__status--${(book.status || "published")
-                            .toLowerCase()
-                            .replace(/\s/g, "-")}`}
+                          className={`Books__status Books__status--${slugifyClass(
+                            book.status,
+                            "published"
+                          )}`}
                         >
                           {book.status}
                         </span>
 
                         <button
+                          type="button"
                           className={`Books__toggle ${
                             book.status === "Published"
                               ? "Books__toggle--active"
@@ -929,6 +961,7 @@ const Books = () => {
                           }`}
                           onClick={() => toggleBookStatus(book)}
                           title="Click to toggle status"
+                          aria-label={`Toggle status for ${book.title}`}
                         >
                           <span />
                         </button>
@@ -938,25 +971,31 @@ const Books = () => {
                     <td>
                       <div className="Books__actions">
                         <button
+                          type="button"
                           className="Books__action Books__action--view"
                           onClick={() => openViewModal(book)}
                           title="View Book"
+                          aria-label={`View ${book.title}`}
                         >
                           <Eye size={16} />
                         </button>
 
                         <button
+                          type="button"
                           className="Books__action Books__action--edit"
                           onClick={() => openEditModal(book)}
                           title="Edit Book"
+                          aria-label={`Edit ${book.title}`}
                         >
                           <Edit3 size={16} />
                         </button>
 
                         <button
+                          type="button"
                           className="Books__action Books__action--delete"
                           onClick={() => openDeleteModal(book)}
                           title="Delete Book"
+                          aria-label={`Delete ${book.title}`}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -973,23 +1012,18 @@ const Books = () => {
                       <p>
                         Try changing your filters or add a new book to your store.
                       </p>
-                      <div className="Books__emptyActions" style={{ display: "flex", gap: "12px", justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-                        <button onClick={resetFilters}>Clear Filters</button>
+                      <div className="Books__emptyActions">
                         <button
+                          type="button"
+                          className="Books__emptySecondary"
+                          onClick={resetFilters}
+                        >
+                          Clear Filters
+                        </button>
+                        <button
+                          type="button"
+                          className="Books__emptyPrimary"
                           onClick={() => navigate("/book-posting")}
-                          style={{
-                            background: "linear-gradient(135deg, #1677ff 0%, #1263d9 100%)",
-                            color: "#ffffff",
-                            border: "none",
-                            padding: "9px 18px",
-                            borderRadius: "8px",
-                            cursor: "pointer",
-                            fontWeight: 600,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            boxShadow: "0 4px 14px rgba(22, 119, 255, 0.25)"
-                          }}
                         >
                           <Plus size={16} />
                           Add Book
@@ -1013,6 +1047,7 @@ const Books = () => {
 
           <div className="Books__pagination">
             <button
+              type="button"
               onClick={previousPage}
               disabled={safeCurrentPage === 1}
               aria-label="Previous Page"
@@ -1024,6 +1059,7 @@ const Books = () => {
               (page) => (
                 <button
                   key={page}
+                  type="button"
                   className={safeCurrentPage === page ? "Books__pageActive" : ""}
                   onClick={() => setCurrentPage(page)}
                 >
@@ -1033,6 +1069,7 @@ const Books = () => {
             )}
 
             <button
+              type="button"
               onClick={nextPage}
               disabled={safeCurrentPage === totalPages}
               aria-label="Next Page"
@@ -1048,16 +1085,21 @@ const Books = () => {
         <div
           className="Books__overlay"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeModal();
-            }
+            if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div className="Books__formModal">
+          <div
+            className="Books__formModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="books-form-title"
+          >
             <div className="Books__modalHeader">
               <div>
                 <span className="Books__modalEyebrow">BOOK MANAGEMENT</span>
-                <h2>{modalType === "add" ? "Add New Book" : "Edit Book"}</h2>
+                <h2 id="books-form-title">
+                  {modalType === "add" ? "Add New Book" : "Edit Book"}
+                </h2>
                 <p>
                   {modalType === "add"
                     ? "Add a new book to your bookstore."
@@ -1065,26 +1107,28 @@ const Books = () => {
                 </p>
               </div>
 
-              <button className="Books__closeButton" onClick={closeModal}>
+              <button
+                type="button"
+                className="Books__closeButton"
+                onClick={closeModal}
+                aria-label="Close modal"
+              >
                 <X size={19} />
               </button>
             </div>
 
             <form
               className="Books__form"
-              onSubmit={
-                modalType === "add" ? handleAddBook : handleUpdateBook
-              }
+              onSubmit={modalType === "add" ? handleAddBook : handleUpdateBook}
             >
-              {/* IMAGE */}
               <div className="Books__formImageArea">
                 <div className="Books__imagePreview">
                   {imagePreview ? (
                     <img src={imagePreview} alt="Book Preview" />
                   ) : (
                     <>
-                      <ImageIcon size={27} />
-                      <span>Book Cover</span>
+                      <ImageIcon size={25} />
+                      <span>Cover</span>
                     </>
                   )}
                 </div>
@@ -1104,13 +1148,13 @@ const Books = () => {
                 </div>
               </div>
 
-              {/* TITLE + ISBN */}
               <div className="Books__formGrid Books__formGrid--two">
                 <div className="Books__field">
-                  <label>
+                  <label htmlFor="book-title">
                     Book Title <b>*</b>
                   </label>
                   <input
+                    id="book-title"
                     name="title"
                     value={formData.title}
                     onChange={handleInputChange}
@@ -1120,24 +1164,24 @@ const Books = () => {
                 </div>
 
                 <div className="Books__field">
-                  <label>ISBN</label>
+                  <label htmlFor="book-isbn">ISBN</label>
                   <input
+                    id="book-isbn"
                     name="isbn"
                     value={formData.isbn}
                     onChange={handleInputChange}
                     placeholder="978XXXXXXXXXX"
                   />
-                  {errors.isbn && <small>{errors.isbn}</small>}
                 </div>
               </div>
 
-              {/* AUTHOR + CATEGORY */}
               <div className="Books__formGrid Books__formGrid--two">
                 <div className="Books__field">
-                  <label>
+                  <label htmlFor="book-author">
                     Author <b>*</b>
                   </label>
                   <input
+                    id="book-author"
                     name="author"
                     value={formData.author}
                     onChange={handleInputChange}
@@ -1150,32 +1194,28 @@ const Books = () => {
                   <label>
                     Category <b>*</b>
                   </label>
-                  <div className="Books__inputSelect">
-                    <select
-                      name="category"
-                      value={formData.category}
-                      onChange={handleInputChange}
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map((category) => (
-                        <option key={category} value={category}>
-                          {category}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={15} />
-                  </div>
+                  <PremiumDropdown
+                    value={formData.category}
+                    options={categories}
+                    placeholder="Select Category"
+                    ariaLabel="Select Category"
+                    className="Books__formDropdown"
+                    onChange={(val) => {
+                      setFormData((prev) => ({ ...prev, category: val }));
+                      setErrors((prev) => ({ ...prev, category: "" }));
+                    }}
+                  />
                   {errors.category && <small>{errors.category}</small>}
                 </div>
               </div>
 
-              {/* PRICE + STOCK + STATUS */}
               <div className="Books__formGrid Books__formGrid--three">
                 <div className="Books__field">
-                  <label>
+                  <label htmlFor="book-price">
                     Price (₹) <b>*</b>
                   </label>
                   <input
+                    id="book-price"
                     name="price"
                     type="number"
                     min="0"
@@ -1188,10 +1228,11 @@ const Books = () => {
                 </div>
 
                 <div className="Books__field">
-                  <label>
+                  <label htmlFor="book-stock">
                     Stock <b>*</b>
                   </label>
                   <input
+                    id="book-stock"
                     name="stock"
                     type="number"
                     min="0"
@@ -1204,26 +1245,24 @@ const Books = () => {
 
                 <div className="Books__field">
                   <label>Status</label>
-                  <div className="Books__inputSelect">
-                    <select
-                      name="status"
-                      value={formData.status}
-                      onChange={handleInputChange}
-                    >
-                      <option>Published</option>
-                      <option>Draft</option>
-                      <option>Out of Stock</option>
-                    </select>
-                    <ChevronDown size={15} />
-                  </div>
+                  <PremiumDropdown
+                    value={formData.status}
+                    options={["Published", "Draft", "Out of Stock"]}
+                    ariaLabel="Select Status"
+                    className="Books__formDropdown"
+                    align="right"
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, status: val }))
+                    }
+                  />
                 </div>
               </div>
 
-              {/* PUBLISHER + PAGES + LANGUAGE + YEAR */}
               <div className="Books__formGrid Books__formGrid--four">
                 <div className="Books__field">
-                  <label>Publisher</label>
+                  <label htmlFor="book-publisher">Publisher</label>
                   <input
+                    id="book-publisher"
                     name="publisher"
                     value={formData.publisher}
                     onChange={handleInputChange}
@@ -1232,8 +1271,9 @@ const Books = () => {
                 </div>
 
                 <div className="Books__field">
-                  <label>Pages</label>
+                  <label htmlFor="book-pages">Pages</label>
                   <input
+                    id="book-pages"
                     name="pages"
                     type="number"
                     min="0"
@@ -1244,8 +1284,9 @@ const Books = () => {
                 </div>
 
                 <div className="Books__field">
-                  <label>Language</label>
+                  <label htmlFor="book-language">Language</label>
                   <input
+                    id="book-language"
                     name="language"
                     value={formData.language}
                     onChange={handleInputChange}
@@ -1254,18 +1295,18 @@ const Books = () => {
                 </div>
 
                 <div className="Books__field">
-                  <label>Year</label>
+                  <label htmlFor="book-year">Year</label>
                   <input
+                    id="book-year"
                     name="year"
                     type="number"
                     value={formData.year}
                     onChange={handleInputChange}
-                    placeholder="2024"
+                    placeholder="2026"
                   />
                 </div>
               </div>
 
-              {/* DESCRIPTION */}
               <div className="Books__field">
                 <label>Description</label>
                 <div className="Books__editorWrapper">
@@ -1273,13 +1314,10 @@ const Books = () => {
                     apiKey="czj65v9x2uy3y9jz7l7xmjpm3hnnass9rwcy9zhzx46lxpis"
                     value={formData.description || ""}
                     onEditorChange={(content) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        description: content,
-                      }))
+                      setFormData((prev) => ({ ...prev, description: content }))
                     }
                     init={{
-                      height: 240,
+                      height: 220,
                       menubar: false,
                       branding: false,
                       resize: true,
@@ -1301,8 +1339,7 @@ const Books = () => {
                         "undo redo | blocks | bold italic underline strikethrough | alignleft aligncenter alignright | bullist numlist outdent indent | link table | blockquote code | removeformat",
                       content_style:
                         "body { font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; font-size: 13.5px; line-height: 1.65; color: #1e293b; padding: 10px; }",
-                      placeholder:
-                        "Provide a detailed description of the book...",
+                      placeholder: "Provide a detailed description of the book...",
                     }}
                   />
                 </div>
@@ -1330,15 +1367,26 @@ const Books = () => {
         <div
           className="Books__overlay"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeModal();
-            }
+            if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div className="Books__viewModal">
+          <div
+            className="Books__viewModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="books-view-title"
+          >
             <div className="Books__viewModalHeader">
-              <h3>Book Details</h3>
-              <button className="Books__closeButton" onClick={closeModal}>
+              <div>
+                <span className="Books__modalEyebrow">BOOK PREVIEW</span>
+                <h3 id="books-view-title">Book Details</h3>
+              </div>
+              <button
+                type="button"
+                className="Books__closeButton"
+                onClick={closeModal}
+                aria-label="Close preview"
+              >
                 <X size={18} />
               </button>
             </div>
@@ -1349,8 +1397,7 @@ const Books = () => {
                   src={getImageUrl(selectedBook.image)}
                   alt={selectedBook.title}
                   onError={(e) => {
-                    e.target.src =
-                      "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=300&q=85";
+                    e.currentTarget.src = FALLBACK_BOOK_IMAGE;
                   }}
                 />
               </div>
@@ -1358,16 +1405,18 @@ const Books = () => {
               <div className="Books__viewInfo">
                 <div className="Books__viewBadges">
                   <span
-                    className={`Books__category Books__category--${(selectedBook.category || "general")
-                      .toLowerCase()
-                      .replace(/[^a-z]/g, "-")}`}
+                    className={`Books__category Books__category--${slugifyClass(
+                      selectedBook.category,
+                      "general"
+                    )}`}
                   >
                     {selectedBook.category}
                   </span>
                   <span
-                    className={`Books__status Books__status--${(selectedBook.status || "published")
-                      .toLowerCase()
-                      .replace(/\s/g, "-")}`}
+                    className={`Books__status Books__status--${slugifyClass(
+                      selectedBook.status,
+                      "published"
+                    )}`}
                   >
                     {selectedBook.status}
                   </span>
@@ -1411,7 +1460,9 @@ const Books = () => {
                     {/<[a-z][\s\S]*>/i.test(selectedBook.description) ? (
                       <div
                         className="Books__viewDescriptionRich"
-                        dangerouslySetInnerHTML={{ __html: selectedBook.description }}
+                        dangerouslySetInnerHTML={{
+                          __html: selectedBook.description,
+                        }}
                       />
                     ) : (
                       <p>{selectedBook.description}</p>
@@ -1422,15 +1473,20 @@ const Books = () => {
             </div>
 
             <div className="Books__modalFooter">
-              <button className="Books__cancelButton" onClick={closeModal}>
+              <button
+                type="button"
+                className="Books__cancelButton"
+                onClick={closeModal}
+              >
                 Close
               </button>
               <button
+                type="button"
                 className="Books__saveButton"
                 onClick={() => {
-                  const b = selectedBook;
+                  const bookToEdit = selectedBook;
                   closeModal();
-                  openEditModal(b);
+                  openEditModal(bookToEdit);
                 }}
               >
                 Edit Book
@@ -1445,29 +1501,38 @@ const Books = () => {
         <div
           className="Books__overlay"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeModal();
-            }
+            if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div className="Books__deleteModal">
+          <div
+            className="Books__deleteModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="books-delete-title"
+          >
             <div className="Books__deleteIcon">
               <AlertTriangle size={27} />
             </div>
 
-            <h2>Delete Book?</h2>
+            <h2 id="books-delete-title">Delete Book?</h2>
 
             <p>
               You are about to permanently delete{" "}
-              <strong>{selectedBook.title}</strong>. This action cannot be undone.
+              <strong>{selectedBook.title}</strong>. This action cannot be
+              undone.
             </p>
 
             <div className="Books__deleteActions">
-              <button className="Books__cancelButton" onClick={closeModal}>
+              <button
+                type="button"
+                className="Books__cancelButton"
+                onClick={closeModal}
+              >
                 Cancel
               </button>
 
               <button
+                type="button"
                 className="Books__deleteButton"
                 onClick={handleDeleteBook}
               >

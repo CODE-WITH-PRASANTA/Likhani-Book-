@@ -4,28 +4,12 @@ import API, { resolveMediaUrl } from "../../api/axios";
 import "./ShopMain.css";
 
 import {
-  FaSearch,
-  FaShoppingBasket,
-  FaHeart,
-  FaRegHeart,
-  FaArrowUp,
-  FaArrowRight,
-  FaThLarge,
-  FaList,
-  FaTimes,
-  FaSlidersH,
-  FaChevronLeft,
-  FaChevronRight,
-  FaCheck,
-  FaBookOpen,
-  FaPlus,
-  FaMinus,
+  FaSearch, FaShoppingBasket, FaHeart, FaRegHeart, FaArrowUp, FaThLarge,
+  FaList, FaTimes, FaSlidersH, FaChevronLeft, FaChevronRight, FaCheck,
+  FaBookOpen, FaPlus, FaMinus,
 } from "react-icons/fa";
 
-import {
-  SHOP_PATH,
-  formatPrice,
-} from "./shopData";
+import { formatPrice } from "./shopData";
 import { useShopStore, useToast, toggleWishlist, addToCart, decrementCart } from "./useShopStore";
 
 const sortOptions = [
@@ -40,6 +24,8 @@ const sortOptions = [
 const PRICE_MIN = 0;
 const PRICE_MAX = 10000;
 const ITEMS_PER_PAGE = 8;
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80";
 
 export const slugify = (text = "") =>
   text
@@ -49,26 +35,78 @@ export const slugify = (text = "") =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-const handleImageError = (event) => {
-  event.currentTarget.style.visibility = "hidden";
-  event.currentTarget.parentNode.classList.add("is-broken");
+const normalizeCategory = (text = "") =>
+  text.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+
+const matchesCategory = (product, category) => {
+  if (!product.category) return false;
+  const a = normalizeCategory(product.category);
+  const b = normalizeCategory(category);
+  return a === b || a.includes(b) || b.includes(a);
 };
 
-/* =========================================================
-   MAIN COMPONENT
-========================================================= */
+const handleImageError = (event) => {
+  const img = event.currentTarget;
+  if (img.src !== FALLBACK_IMAGE) {
+    img.src = FALLBACK_IMAGE;
+    return;
+  }
+  img.style.visibility = "hidden";
+  img.parentNode.classList.add("ShopMain__cover--broken");
+};
+
+// Shows "&lsquo;" and similar codes as real characters
+const toPlainText = (html = "") => {
+  const spaced = String(html).replace(/<[^>]+>/g, " ");
+  const doc = new DOMParser().parseFromString(spaced, "text/html");
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+};
+
+// Turns one backend record into the shape the cards use
+const toProduct = (b, id) => {
+  const price = Number(b.price) || 0;
+  const offer = Number(b.offerPrice) || 0;
+  const onSale = offer > 0 && price > offer;
+  const image = resolveMediaUrl(b.image, FALLBACK_IMAGE);
+
+  return {
+    id,
+    sku: b.sku || (b.isbn ? `ISBN-${b.isbn}` : null),
+    title: b.title || "Untitled Book",
+    author: b.author?.trim() || "Likhani Author",
+    price: onSale ? offer : price,
+    oldPrice: onSale ? price : null,
+    category: b.category || "Uncategorized",
+    hot: Boolean(b.featured),
+    image,
+    imageLarge: image,
+    inStock: b.stock === undefined || b.stock === null ? true : Number(b.stock) > 0,
+    stock: b.stock !== undefined && b.stock !== null ? Number(b.stock) : null,
+    pages: Number(b.pages) > 0 ? Number(b.pages) : null,
+    language: b.language?.trim() || null,
+    publisher: b.publisher?.trim() || null,
+    rating: b.rating ? Number(b.rating) : 5,
+    onSale,
+    popularity: 90,
+    totalSold: Number(b.totalSold) || 0,
+    latestDate: b.createdAt || new Date().toISOString(),
+    description: b.description || "",
+    cleanDescription: toPlainText(b.description || ""),
+    discount: onSale ? Math.round(((price - offer) / price) * 100) : 0,
+    isTopSelling: Boolean(b.isTopSelling),
+    isBestSeller: Boolean(b.isBestSeller),
+    isHighestSelling: Boolean(b.isTopSelling),
+    isTopSeller: Boolean(b.isTopSelling || b.isBestSeller),
+    badge: b.isTopSelling ? "Top Selling" : b.isBestSeller ? "Best Seller" : b.featured ? "Featured" : onSale ? "Sale" : "",
+  };
+};
 
 const ShopMain = () => {
   const [searchParams] = useSearchParams();
   const urlCategory = searchParams.get("category");
   const urlSearch = searchParams.get("search");
   const urlSort = searchParams.get("sort");
-  const initialSort =
-    urlSort === "best-selling" || urlSort === "top-selling"
-      ? "Top Selling"
-      : sortOptions[0];
 
-  /* ---------- filters ---------- */
   const [searchTerm, setSearchTerm] = useState(urlSearch || "");
   const [selectedCategory, setSelectedCategory] = useState(urlCategory || "All Categories");
   const [inStockOnly, setInStockOnly] = useState(false);
@@ -76,14 +114,25 @@ const ShopMain = () => {
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [priceMin, setPriceMin] = useState(PRICE_MIN);
   const [priceMax, setPriceMax] = useState(PRICE_MAX);
-  const [selectedSort, setSelectedSort] = useState(initialSort);
+  const [selectedSort, setSelectedSort] = useState(
+    urlSort === "best-selling" || urlSort === "top-selling" ? "Top Selling" : sortOptions[0]
+  );
 
-  /* ---------- backend books & categories ---------- */
-  const [backendBooks, setBackendBooks] = useState([]);
-  const [dbCategories, setDbCategories] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
+  const [, setDbCategories] = useState([]);
+  const [viewMode, setViewMode] = useState("grid");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const { wishlist, cart, cartCount } = useShopStore();
+  const [toast, showToast] = useToast();
+  const topRef = useRef(null);
+  const sidebarRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
+
     const fetchBackendData = async () => {
       try {
         const [booksRes, postingRes, catsRes] = await Promise.allSettled([
@@ -92,80 +141,19 @@ const ShopMain = () => {
           API.get("/categories"),
         ]);
 
-        const rawList = [];
-        if (booksRes.status === "fulfilled" && Array.isArray(booksRes.value?.data?.data)) {
-          rawList.push(...booksRes.value.data.data);
-        }
-        if (postingRes.status === "fulfilled" && Array.isArray(postingRes.value?.data?.data)) {
-          rawList.push(...postingRes.value.data.data);
-        }
-
         const map = new Map();
-        rawList.forEach((b) => {
-          if (b && (b.status === "Published" || !b.status || b.status?.toLowerCase() === "published")) {
+        [booksRes, postingRes].forEach((res) => {
+          const list = res.status === "fulfilled" ? res.value?.data?.data : null;
+          if (!Array.isArray(list)) return;
+
+          list.forEach((b) => {
+            if (!b || (b.status && b.status.toLowerCase() !== "published")) return;
             const id = String(b._id || b.id);
-            if (!map.has(id)) {
-              const numericPrice = Number(b.price) || 0;
-              const numericOffer = Number(b.offerPrice) || 0;
-              const finalPrice =
-                numericOffer > 0 && numericOffer < numericPrice
-                  ? numericOffer
-                  : numericPrice;
-              const oldPrice =
-                numericOffer > 0 && numericPrice > numericOffer ? numericPrice : null;
-              const onSale = Boolean(numericOffer > 0 && numericPrice > numericOffer);
-              const discount =
-                onSale && numericPrice > 0
-                  ? Math.round(((numericPrice - numericOffer) / numericPrice) * 100)
-                  : 0;
-
-              const rawDesc = (b.description || "")
-                .replace(/<[^>]+>/g, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-
-              map.set(id, {
-                id,
-                sku: b.sku || (b.isbn ? `ISBN-${b.isbn}` : null),
-                title: b.title || "Untitled Book",
-                author: b.author?.trim() || "Likhani Author",
-                price: finalPrice,
-                oldPrice: oldPrice,
-                category: b.category || "Uncategorized",
-                hot: Boolean(b.featured),
-                image: resolveMediaUrl(
-                  b.image,
-                  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80"
-                ),
-                imageLarge: resolveMediaUrl(
-                  b.image,
-                  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=1000&auto=format&fit=crop&q=80"
-                ),
-                inStock: b.stock === undefined || b.stock === null ? true : Number(b.stock) > 0,
-                stock: b.stock !== undefined && b.stock !== null ? Number(b.stock) : null,
-                pages: b.pages && Number(b.pages) > 0 ? Number(b.pages) : null,
-                language: b.language?.trim() || null,
-                publisher: b.publisher?.trim() || null,
-                rating: b.rating ? Number(b.rating) : 5,
-                onSale: onSale,
-                popularity: 90,
-                latestDate: b.createdAt || new Date().toISOString(),
-                description: b.description || "",
-                cleanDescription: rawDesc,
-                discount: discount,
-                isTopSelling: Boolean(b.isTopSelling),
-                isBestSeller: Boolean(b.isBestSeller),
-                isHighestSelling: Boolean(b.isTopSelling),
-                isTopSeller: Boolean(b.isTopSelling || b.isBestSeller),
-                badge: b.isTopSelling ? "Top Selling" : b.isBestSeller ? "Best Seller" : b.featured ? "Featured" : onSale ? "Sale" : "",
-              });
-            }
-          }
+            if (!map.has(id)) map.set(id, toProduct(b, id));
+          });
         });
 
-        if (isMounted) {
-          setBackendBooks(Array.from(map.values()));
-        }
+        if (isMounted) setAllProducts(Array.from(map.values()));
 
         if (catsRes.status === "fulfilled" && catsRes.value?.data?.data && isMounted) {
           setDbCategories(catsRes.value.data.data.map((c) => c.name).filter(Boolean));
@@ -174,76 +162,71 @@ const ShopMain = () => {
         console.error("Failed to fetch backend shop data:", err);
       }
     };
+
     fetchBackendData();
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Sync state if URL search params change
   useEffect(() => {
-    if (urlCategory) {
-      setSelectedCategory(urlCategory);
-    }
-    if (urlSearch !== null && urlSearch !== undefined) {
-      setSearchTerm(urlSearch);
-    }
+    if (urlCategory) setSelectedCategory(urlCategory);
+    if (urlSearch !== null) setSearchTerm(urlSearch);
   }, [urlCategory, urlSearch]);
 
-  const allProducts = useMemo(() => {
-    return backendBooks;
-  }, [backendBooks]);
+  /*
+    Two-way sticky sidebar (desktop):
+    scroll down -> sidebar moves until its bottom is visible, then stays
+    scroll up   -> sidebar moves until its top is visible, then stays
+    end of list -> sidebar and books leave the screen together
+  */
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return undefined;
+
+    let lastY = window.scrollY;
+    let top = null;
+
+    const update = () => {
+      const offset =
+        parseFloat(getComputedStyle(sidebar).getPropertyValue("--ShopMain-offset")) || 24;
+      const lowest = Math.min(offset, window.innerHeight - sidebar.offsetHeight - 24);
+      const delta = window.scrollY - lastY;
+      lastY = window.scrollY;
+
+      top = Math.max(lowest, Math.min(offset, (top ?? offset) - delta));
+      sidebar.style.setProperty("--ShopMain-top", `${top}px`);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(sidebar);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   const displayCategories = useMemo(() => {
-    const list = ["All Categories"];
-    const seen = new Set(["all categories"]);
-    backendBooks.forEach((b) => {
-      if (b.category && b.category.trim()) {
-        const trimmed = b.category.trim();
-        const lower = trimmed.toLowerCase();
-        if (!seen.has(lower)) {
-          seen.add(lower);
-          list.push(trimmed);
-        }
-      }
+    const seen = new Map();
+    allProducts.forEach((b) => {
+      const name = b.category?.trim();
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
     });
-    return list;
-  }, [backendBooks]);
+    return ["All Categories", ...seen.values()];
+  }, [allProducts]);
 
-  /* ---------- ui ---------- */
-  const [viewMode, setViewMode] = useState("grid");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
-
-  /* ---------- shop state (shared with details page) ---------- */
-  const { wishlist, cart, cartCount } = useShopStore();
-  const [toast, showToast] = useToast();
-  const topRef = useRef(null);
-
-  /* ---------- category count helper ---------- */
   const getCategoryCount = useCallback(
-    (catName) => {
-      if (catName === "All Categories") return allProducts.length;
-      const target = catName
-        .toLowerCase()
-        .trim()
-        .replace(/&/g, "and")
-        .replace(/[^a-z0-9]/g, "");
-      return allProducts.filter((p) => {
-        if (!p.category) return false;
-        const pCat = p.category
-          .toLowerCase()
-          .trim()
-          .replace(/&/g, "and")
-          .replace(/[^a-z0-9]/g, "");
-        return pCat === target || pCat.includes(target) || target.includes(pCat);
-      }).length;
-    },
+    (name) =>
+      name === "All Categories"
+        ? allProducts.length
+        : allProducts.filter((p) => matchesCategory(p, name)).length,
     [allProducts]
   );
-
-  /* ---------- wishlist & cart ---------- */
 
   const handleWishlist = (product) => {
     const added = toggleWishlist(product.id);
@@ -260,17 +243,6 @@ const ShopMain = () => {
     addToCart(product.id, 1);
     showToast(`"${product.title}" added to cart.`);
   };
-
-  const handleIncrement = (product) => {
-    if (!product.inStock) return;
-    addToCart(product.id, 1);
-  };
-
-  const handleDecrement = (product) => {
-    decrementCart(product.id, 1);
-  };
-
-  /* ---------- filter helpers ---------- */
 
   const activeFilterCount =
     (selectedCategory !== "All Categories" ? 1 : 0) +
@@ -291,116 +263,52 @@ const ShopMain = () => {
     setSelectedSort(sortOptions[0]);
   };
 
-  /* ---------- filtering & sorting ---------- */
-
   const filteredProducts = useMemo(() => {
-    let result = [...allProducts];
-
     const search = searchTerm.trim().toLowerCase();
-    if (search) {
-      result = result.filter(
-        (p) =>
-          p.title?.toLowerCase().includes(search) ||
-          p.category?.toLowerCase().includes(search) ||
-          p.author?.toLowerCase().includes(search)
-      );
-    }
 
-    if (selectedCategory && selectedCategory !== "All Categories") {
-      const targetCat = selectedCategory
-        .toLowerCase()
-        .trim()
-        .replace(/&/g, "and")
-        .replace(/[^a-z0-9]/g, "");
-      result = result.filter((p) => {
-        if (!p.category) return false;
-        const pCat = p.category
-          .toLowerCase()
-          .trim()
-          .replace(/&/g, "and")
-          .replace(/[^a-z0-9]/g, "");
-        return pCat === targetCat || pCat.includes(targetCat) || targetCat.includes(pCat);
-      });
-    }
+    const result = allProducts.filter((p) => {
+      if (
+        search &&
+        ![p.title, p.category, p.author].some((v) => v?.toLowerCase().includes(search))
+      ) return false;
+      if (selectedCategory !== "All Categories" && !matchesCategory(p, selectedCategory)) return false;
+      if (inStockOnly && !p.inStock) return false;
+      if (onSaleOnly && !p.onSale) return false;
+      if (wishlistOnly && !wishlist.includes(p.id)) return false;
+      if ((priceMin > PRICE_MIN && p.price < priceMin) || (priceMax < PRICE_MAX && p.price > priceMax)) return false;
+      return true;
+    });
 
-    if (inStockOnly) result = result.filter((p) => p.inStock);
-    if (onSaleOnly) result = result.filter((p) => p.onSale);
-    if (wishlistOnly) result = result.filter((p) => wishlist.includes(p.id));
-
-    if (priceMin > PRICE_MIN || priceMax < PRICE_MAX) {
-      result = result.filter((p) => {
-        const pPrice = Number(p.price);
-        if (isNaN(pPrice)) return true;
-        return pPrice >= priceMin && pPrice <= priceMax;
-      });
-    }
-
-    switch (selectedSort) {
-      case "Top Selling":
-      case "Sort By: Top Selling":
-      case "Best Selling":
-        result.sort((a, b) => (b.totalSold || 0) - (a.totalSold || 0));
-        break;
-      case "Sort By Popularity":
-        result.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
-        break;
-      case "Sort By Latest":
-        result.sort((a, b) => new Date(b.latestDate || 0) - new Date(a.latestDate || 0));
-        break;
-      case "Price: Low To High":
-        result.sort((a, b) => (a.price || 0) - (b.price || 0));
-        break;
-      case "Price: High To Low":
-        result.sort((a, b) => (b.price || 0) - (a.price || 0));
-        break;
-      default:
-        break;
-    }
+    const sorters = {
+      "Top Selling": (a, b) => b.totalSold - a.totalSold,
+      "Sort By Popularity": (a, b) => b.popularity - a.popularity,
+      "Sort By Latest": (a, b) => new Date(b.latestDate) - new Date(a.latestDate),
+      "Price: Low To High": (a, b) => a.price - b.price,
+      "Price: High To Low": (a, b) => b.price - a.price,
+    };
+    if (sorters[selectedSort]) result.sort(sorters[selectedSort]);
 
     return result;
-  }, [
-    allProducts,
-    searchTerm,
-    selectedCategory,
-    inStockOnly,
-    onSaleOnly,
-    wishlistOnly,
-    wishlist,
-    priceMin,
-    priceMax,
-    selectedSort,
-  ]);
-
-  /* ---------- pagination ---------- */
+  }, [allProducts, searchTerm, selectedCategory, inStockOnly, onSaleOnly, wishlistOnly, wishlist, priceMin, priceMax, selectedSort]);
 
   const totalPages = Math.max(Math.ceil(filteredProducts.length / ITEMS_PER_PAGE), 1);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [
-    searchTerm,
-    selectedCategory,
-    inStockOnly,
-    onSaleOnly,
-    wishlistOnly,
-    priceMin,
-    priceMax,
-    selectedSort,
-  ]);
+  }, [searchTerm, selectedCategory, inStockOnly, onSaleOnly, wishlistOnly, priceMin, priceMax, selectedSort]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
-  const currentProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage]);
+  const currentProducts = filteredProducts.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   const goToPage = (page) => {
     if (page < 1 || page > totalPages) return;
     setCurrentPage(page);
-
     if (topRef.current) {
       const top = topRef.current.getBoundingClientRect().top + window.scrollY - 24;
       window.scrollTo({ top, behavior: "smooth" });
@@ -408,24 +316,16 @@ const ShopMain = () => {
   };
 
   const pageNumbers = useMemo(() => {
-    if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
 
-    const pages = new Set([1, totalPages, currentPage, currentPage - 1, currentPage + 1]);
-    const sorted = [...pages]
+    const sorted = [...new Set([1, totalPages, currentPage, currentPage - 1, currentPage + 1])]
       .filter((p) => p >= 1 && p <= totalPages)
       .sort((a, b) => a - b);
 
-    const withGaps = [];
-    sorted.forEach((page, index) => {
-      if (index > 0 && page - sorted[index - 1] > 1) withGaps.push("gap");
-      withGaps.push(page);
-    });
-    return withGaps;
+    return sorted.flatMap((page, i) =>
+      i > 0 && page - sorted[i - 1] > 1 ? ["gap", page] : [page]
+    );
   }, [currentPage, totalPages]);
-
-  /* ---------- drawer, scroll lock, scroll top ---------- */
 
   useEffect(() => {
     if (!filtersOpen) return undefined;
@@ -447,82 +347,63 @@ const ShopMain = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /* ---------- slider geometry ---------- */
-
-  const sliderLeft = ((priceMin - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
-  const sliderRight = 100 - ((priceMax - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
-
-  const rangeStart = filteredProducts.length ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0;
-  const rangeEnd = Math.min(currentPage * ITEMS_PER_PAGE, filteredProducts.length);
-
-  /* =========================================================
-     RENDER
-  ========================================================= */
+  const percent = (value) => ((value - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
 
   return (
     <section className="ShopMain" aria-label="Shop catalog">
       <div className="ShopMain__layout">
-        {/* drawer overlay (mobile) */}
         <div
-          className={`ShopMain__drawerOverlay ${filtersOpen ? "is-open" : ""}`}
+          className={`ShopMain__drawerOverlay ${filtersOpen ? "ShopMain__drawerOverlay--open" : ""}`}
           onClick={() => setFiltersOpen(false)}
         />
 
-        {/* ===================== SIDEBAR ===================== */}
-        <aside className={`ShopMain__sidebar ${filtersOpen ? "is-open" : ""}`}>
+        <aside
+          ref={sidebarRef}
+          className={`ShopMain__sidebar ${filtersOpen ? "ShopMain__sidebar--open" : ""}`}
+        >
           <div className="ShopMain__drawerHeader">
-            <h2>Filters</h2>
-            <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
+            <h2 className="ShopMain__drawerTitle">Filters</h2>
+            <button type="button" className="ShopMain__drawerClose" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
               <FaTimes />
             </button>
           </div>
 
           <div className="ShopMain__sidebarScroll">
-            {/* Search */}
             <div className="ShopMain__block">
               <h3 className="ShopMain__blockTitle">Search</h3>
               <div className="ShopMain__search">
                 <FaSearch className="ShopMain__searchIcon" aria-hidden="true" />
                 <input
                   type="text"
+                  className="ShopMain__searchInput"
                   placeholder="Search books"
                   aria-label="Search books"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 {searchTerm && (
-                  <button
-                    type="button"
-                    className="ShopMain__searchClear"
-                    onClick={() => setSearchTerm("")}
-                    aria-label="Clear search"
-                  >
+                  <button type="button" className="ShopMain__searchClear" onClick={() => setSearchTerm("")} aria-label="Clear search">
                     <FaTimes />
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Categories */}
             <div className="ShopMain__block">
               <h3 className="ShopMain__blockTitle">Categories</h3>
               <ul className="ShopMain__categoryList">
                 {displayCategories.map((category) => {
-                  const active =
-                    selectedCategory?.toLowerCase().trim() ===
-                    category.toLowerCase().trim();
+                  const active = selectedCategory.toLowerCase().trim() === category.toLowerCase();
                   return (
                     <li key={category}>
                       <button
                         type="button"
-                        className={`ShopMain__categoryBtn ${active ? "is-active" : ""}`}
+                        className={`ShopMain__categoryBtn ${active ? "ShopMain__categoryBtn--active" : ""}`}
                         onClick={() => setSelectedCategory(category)}
                         aria-pressed={active}
                       >
                         <span className="ShopMain__categoryName">{category}</span>
-                        <span className="ShopMain__categoryCount">
-                          {getCategoryCount(category)}
-                        </span>
+                        <span className="ShopMain__categoryCount">{getCategoryCount(category)}</span>
                       </button>
                     </li>
                   );
@@ -530,96 +411,71 @@ const ShopMain = () => {
               </ul>
             </div>
 
-            {/* Availability */}
             <div className="ShopMain__block">
               <h3 className="ShopMain__blockTitle">Availability</h3>
-              <div className="ShopMain__switchList">
-                {[
-                  ["In stock only", inStockOnly, setInStockOnly],
-                  ["On sale", onSaleOnly, setOnSaleOnly],
-                  ["My wishlist only", wishlistOnly, setWishlistOnly],
-                ].map(([label, value, setter]) => (
-                  <label className="ShopMain__switch" key={label}>
-                    <span>{label}</span>
-                    <input
-                      type="checkbox"
-                      checked={value}
-                      onChange={() => setter((prev) => !prev)}
-                    />
-                    <i aria-hidden="true" />
-                  </label>
-                ))}
-              </div>
+              {[
+                ["In stock only", inStockOnly, setInStockOnly],
+                ["On sale", onSaleOnly, setOnSaleOnly],
+                ["My wishlist only", wishlistOnly, setWishlistOnly],
+              ].map(([label, value, setter]) => (
+                <label className="ShopMain__switch" key={label}>
+                  <span className="ShopMain__switchLabel">{label}</span>
+                  <input type="checkbox" className="ShopMain__switchInput" checked={value} onChange={() => setter((prev) => !prev)} />
+                  <i className="ShopMain__switchTrack" aria-hidden="true" />
+                </label>
+              ))}
             </div>
 
-            {/* Quick Access: Wishlist & Cart */}
             <div className="ShopMain__block">
-              <h3 className="ShopMain__blockTitle">My Wishlist & Cart</h3>
+              <h3 className="ShopMain__blockTitle">My wishlist & cart</h3>
               <div className="ShopMain__quickBar">
                 <button
                   type="button"
-                  className={`ShopMain__quickBtn ${wishlistOnly ? "is-active" : ""}`}
+                  className={`ShopMain__quickBtn ${wishlistOnly ? "ShopMain__quickBtn--active" : ""}`}
                   onClick={() => setWishlistOnly((prev) => !prev)}
-                  title="Filter books by Wishlist"
                   aria-pressed={wishlistOnly}
                 >
                   <span className="ShopMain__quickLabel">
-                    <FaHeart className="ShopMain__quickIcon is-wishlist" />
-                    <span>My Wishlist</span>
+                    <FaHeart className="ShopMain__quickIcon ShopMain__quickIcon--wishlist" />
+                    My Wishlist
                   </span>
                   <b className="ShopMain__quickCount">{wishlist.length}</b>
                 </button>
 
-                <Link to="/cart" className="ShopMain__quickLink" title="View Shopping Cart">
+                <Link to="/cart" className="ShopMain__quickBtn">
                   <span className="ShopMain__quickLabel">
-                    <FaShoppingBasket className="ShopMain__quickIcon is-cart" />
-                    <span>Shopping Cart</span>
+                    <FaShoppingBasket className="ShopMain__quickIcon ShopMain__quickIcon--cart" />
+                    Shopping Cart
                   </span>
                   <b className="ShopMain__quickCount">{cartCount}</b>
                 </Link>
               </div>
             </div>
 
-            {/* Price */}
             <div className="ShopMain__block">
               <h3 className="ShopMain__blockTitle">Price range</h3>
-
               <div className="ShopMain__priceSlider">
                 <div className="ShopMain__sliderBg" />
                 <div
                   className="ShopMain__sliderFill"
-                  style={{ left: `${sliderLeft}%`, right: `${sliderRight}%` }}
+                  style={{ left: `${percent(priceMin)}%`, right: `${100 - percent(priceMax)}%` }}
                 />
                 <input
-                  type="range"
-                  min={PRICE_MIN}
-                  max={PRICE_MAX}
-                  step="50"
-                  value={priceMin}
+                  type="range" min={PRICE_MIN} max={PRICE_MAX} step="50" value={priceMin}
                   aria-label="Minimum price"
-                  onChange={(e) =>
-                    setPriceMin(Math.min(Number(e.target.value), priceMax - 100))
-                  }
+                  onChange={(e) => setPriceMin(Math.min(Number(e.target.value), priceMax - 100))}
                   className="ShopMain__rangeInput"
                 />
                 <input
-                  type="range"
-                  min={PRICE_MIN}
-                  max={PRICE_MAX}
-                  step="50"
-                  value={priceMax}
+                  type="range" min={PRICE_MIN} max={PRICE_MAX} step="50" value={priceMax}
                   aria-label="Maximum price"
-                  onChange={(e) =>
-                    setPriceMax(Math.max(Number(e.target.value), priceMin + 100))
-                  }
+                  onChange={(e) => setPriceMax(Math.max(Number(e.target.value), priceMin + 100))}
                   className="ShopMain__rangeInput"
                 />
               </div>
-
               <div className="ShopMain__priceValues">
-                <span>{formatPrice(priceMin)}</span>
-                <i aria-hidden="true" />
-                <span>{formatPrice(priceMax)}</span>
+                <span className="ShopMain__priceValue">{formatPrice(priceMin)}</span>
+                <span className="ShopMain__priceValue">{formatPrice(priceMax)}</span>
               </div>
             </div>
           </div>
@@ -631,84 +487,61 @@ const ShopMain = () => {
               onClick={resetFilters}
               disabled={!activeFilterCount && selectedSort === sortOptions[0]}
             >
-              Reset
+              Reset filters
             </button>
-            <button
-              type="button"
-              className="ShopMain__applyBtn"
-              onClick={() => setFiltersOpen(false)}
-            >
+            <button type="button" className="ShopMain__applyBtn" onClick={() => setFiltersOpen(false)}>
               Show {filteredProducts.length} results
             </button>
           </div>
         </aside>
 
-        {/* ===================== PRODUCTS ===================== */}
         <main className="ShopMain__content" ref={topRef}>
-          {/* Top bar */}
           <div className="ShopMain__topBar">
-            <div className="ShopMain__topLeft">
-              <button
-                type="button"
-                className="ShopMain__filterToggle"
-                onClick={() => setFiltersOpen(true)}
-              >
-                <FaSlidersH />
-                Filters
-                {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
-              </button>
-            </div>
+            <button type="button" className="ShopMain__filterToggle" onClick={() => setFiltersOpen(true)}>
+              <FaSlidersH />
+              Filters
+              {activeFilterCount > 0 && <b className="ShopMain__filterCount">{activeFilterCount}</b>}
+            </button>
+
+            <p className="ShopMain__results">
+              {filteredProducts.length} {filteredProducts.length === 1 ? "book" : "books"}
+            </p>
 
             <div className="ShopMain__topControls">
-              <label className="ShopMain__sort">
-                <span className="ShopMain__srOnly">Sort products</span>
-                <select value={selectedSort} onChange={(e) => setSelectedSort(e.target.value)}>
-                  {sortOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <select
+                className="ShopMain__sort"
+                aria-label="Sort products"
+                value={selectedSort}
+                onChange={(e) => setSelectedSort(e.target.value)}
+              >
+                {sortOptions.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
 
               <div className="ShopMain__viewIcons" role="group" aria-label="View mode">
-                <button
-                  type="button"
-                  className={viewMode === "list" ? "is-active" : ""}
-                  onClick={() => setViewMode("list")}
-                  title="List view"
-                  aria-label="List view"
-                  aria-pressed={viewMode === "list"}
-                >
-                  <FaList />
-                </button>
-                <button
-                  type="button"
-                  className={viewMode === "grid" ? "is-active" : ""}
-                  onClick={() => setViewMode("grid")}
-                  title="Grid view"
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === "grid"}
-                >
-                  <FaThLarge />
-                </button>
+                {[["list", <FaList />], ["grid", <FaThLarge />]].map(([mode, icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`ShopMain__viewBtn ${viewMode === mode ? "ShopMain__viewBtn--active" : ""}`}
+                    onClick={() => setViewMode(mode)}
+                    aria-label={`${mode} view`}
+                    aria-pressed={viewMode === mode}
+                  >
+                    {icon}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Products */}
-          <div
-            className={`ShopMain__products ${
-              viewMode === "list" ? "ShopMain__products--list" : "ShopMain__products--grid"
-            }`}
-          >
+          <div className={`ShopMain__products ShopMain__products--${viewMode}`}>
             {currentProducts.length === 0 ? (
               <div className="ShopMain__empty">
-                <div className="ShopMain__emptyIcon">
-                  <FaBookOpen />
-                </div>
-                <h3>No books found</h3>
-                <p>Try changing or clearing your filters to see more books.</p>
+                <FaBookOpen className="ShopMain__emptyIcon" />
+                <h3 className="ShopMain__emptyTitle">No books found</h3>
+                <p className="ShopMain__emptyText">Try changing or clearing your filters to see more books.</p>
                 <button type="button" className="ShopMain__emptyBtn" onClick={resetFilters}>
                   Reset all filters
                 </button>
@@ -718,43 +551,25 @@ const ShopMain = () => {
                 const liked = wishlist.includes(product.id);
                 const inCart = cart[product.id] || 0;
                 const bookSlug = slugify(product.title) || product.id;
-                const detailsUrl = `/shop/${bookSlug}`;
+                const linkProps = {
+                  to: `/shop/${bookSlug}`,
+                  state: { product, bookId: product.id, slug: bookSlug },
+                };
 
                 return (
                   <article
                     key={product.id}
-                    className={`ShopMain__card ${viewMode === "list" ? "is-list" : ""}`}
+                    className={`ShopMain__card ${viewMode === "list" ? "ShopMain__card--list" : ""}`}
                   >
-                    {/* Cover */}
                     <div className="ShopMain__media">
                       <div className="ShopMain__badges">
-                        {product.isTopSelling || product.badge === "Top Selling" ? (
-                          <span
-                            className="ShopMain__badge ShopMain__badge--hot"
-                            style={{
-                              background: "linear-gradient(135deg, #f59e0b, #ea580c, #dc2626)",
-                              fontWeight: 800,
-                              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.4)",
-                            }}
-                          >
-                            Top Selling
-                          </span>
-                        ) : product.isBestSeller || product.badge === "Best Seller" ? (
-                          <span
-                            className="ShopMain__badge ShopMain__badge--hot"
-                            style={{
-                              background: "linear-gradient(135deg, #ef4444, #dc2626)",
-                              fontWeight: 800,
-                              boxShadow: "0 4px 12px rgba(220, 38, 38, 0.35)",
-                            }}
-                          >
-                            Best Seller
-                          </span>
+                        {product.isTopSelling ? (
+                          <span className="ShopMain__badge ShopMain__badge--top">Top Selling</span>
+                        ) : product.isBestSeller ? (
+                          <span className="ShopMain__badge ShopMain__badge--best">Best Seller</span>
                         ) : null}
                         {product.discount > 0 && (
-                          <span className="ShopMain__badge ShopMain__badge--sale">
-                            -{product.discount}%
-                          </span>
+                          <span className="ShopMain__badge ShopMain__badge--sale">-{product.discount}%</span>
                         )}
                         {!product.inStock && (
                           <span className="ShopMain__badge ShopMain__badge--out">Sold out</span>
@@ -763,7 +578,7 @@ const ShopMain = () => {
 
                       <button
                         type="button"
-                        className={`ShopMain__heart ${liked ? "is-liked" : ""}`}
+                        className={`ShopMain__heart ${liked ? "ShopMain__heart--liked" : ""}`}
                         onClick={() => handleWishlist(product)}
                         aria-label={liked ? "Remove from wishlist" : "Add to wishlist"}
                         aria-pressed={liked}
@@ -771,16 +586,11 @@ const ShopMain = () => {
                         {liked ? <FaHeart /> : <FaRegHeart />}
                       </button>
 
-                      <Link
-                        to={detailsUrl}
-                        state={{ product, bookId: product.id, slug: bookSlug }}
-                        className="ShopMain__coverLink"
-                        aria-label={`View ${product.title}`}
-                      >
+                      <Link {...linkProps} className="ShopMain__coverLink" aria-label={`View ${product.title}`}>
                         <div className="ShopMain__cover">
                           <img
                             src={product.image}
-                            alt={product.title || "Book cover"}
+                            alt={product.title}
                             className="ShopMain__coverImg"
                             loading="lazy"
                             onError={handleImageError}
@@ -789,42 +599,20 @@ const ShopMain = () => {
                       </Link>
                     </div>
 
-                    {/* Info */}
                     <div className="ShopMain__info">
-                      <div className="ShopMain__metaRow">
-                        <span className="ShopMain__category">{product.category}</span>
-                      </div>
+                      <span className="ShopMain__category">{product.category}</span>
 
                       <h3 className="ShopMain__title">
-                        <Link
-                          to={detailsUrl}
-                          state={{ product, bookId: product.id, slug: bookSlug }}
-                          className="ShopMain__titleLink"
-                        >
-                          {product.title}
-                        </Link>
+                        <Link {...linkProps} className="ShopMain__titleLink">{product.title}</Link>
                       </h3>
 
-                      <div className="ShopMain__authorRow">
-                        <span className="ShopMain__by">by</span>
-                        <span className="ShopMain__authorName">{product.author}</span>
-                      </div>
+                      <p className="ShopMain__author">by {product.author}</p>
 
                       {(product.pages || product.language || product.publisher) && (
                         <div className="ShopMain__specChips">
-                          {product.pages ? (
-                            <span className="ShopMain__specChip">
-                              <FaBookOpen className="ShopMain__specIcon" /> {product.pages} pages
-                            </span>
-                          ) : null}
-                          {product.language ? (
-                            <span className="ShopMain__specChip">{product.language}</span>
-                          ) : null}
-                          {product.publisher ? (
-                            <span className="ShopMain__specChip ShopMain__specChip--pub" title={product.publisher}>
-                              {product.publisher}
-                            </span>
-                          ) : null}
+                          {product.pages && <span className="ShopMain__specChip">{product.pages} pages</span>}
+                          {product.language && <span className="ShopMain__specChip">{product.language}</span>}
+                          {product.publisher && <span className="ShopMain__specChip">{product.publisher}</span>}
                         </div>
                       )}
 
@@ -835,57 +623,30 @@ const ShopMain = () => {
                       <div className="ShopMain__priceRow">
                         <span className="ShopMain__price">{formatPrice(product.price)}</span>
                         {product.oldPrice && (
-                          <span className="ShopMain__oldPrice">
-                            {formatPrice(product.oldPrice)}
-                          </span>
-                        )}
-                        {product.discount > 0 && (
-                          <span className="ShopMain__saveTag">{product.discount}% OFF</span>
+                          <span className="ShopMain__oldPrice">{formatPrice(product.oldPrice)}</span>
                         )}
                       </div>
 
                       {!product.inStock ? (
-                        <button
-                          type="button"
-                          className="ShopMain__addBtn is-disabled"
-                          disabled
-                        >
-                          <FaShoppingBasket />
-                          Out of stock
-                        </button>
+                        <button type="button" className="ShopMain__addBtn" disabled>Out of stock</button>
                       ) : inCart > 0 ? (
-                        <div
-                          className="ShopMain__qtyCounter"
-                          role="group"
-                          aria-label={`Quantity counter for ${product.title}`}
-                        >
-                          <button
-                            type="button"
-                            className="ShopMain__qtyBtn ShopMain__qtyBtn--minus"
-                            onClick={() => handleDecrement(product)}
-                            aria-label={`Decrease quantity of ${product.title}`}
-                          >
+                        <div className="ShopMain__qtyCounter" role="group" aria-label={`Quantity of ${product.title}`}>
+                          <button type="button" className="ShopMain__qtyBtn" onClick={() => decrementCart(product.id, 1)} aria-label="Decrease quantity">
                             <FaMinus />
                           </button>
-                          <span className="ShopMain__qtyNumber" aria-live="polite">
-                            {inCart}
-                          </span>
+                          <span className="ShopMain__qtyNumber" aria-live="polite">{inCart}</span>
                           <button
                             type="button"
-                            className="ShopMain__qtyBtn ShopMain__qtyBtn--plus"
-                            onClick={() => handleIncrement(product)}
-                            disabled={inCart >= (product.stockCount || 10)}
-                            aria-label={`Increase quantity of ${product.title}`}
+                            className="ShopMain__qtyBtn"
+                            onClick={() => addToCart(product.id, 1)}
+                            disabled={inCart >= (product.stock ?? 10)}
+                            aria-label="Increase quantity"
                           >
                             <FaPlus />
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          className="ShopMain__addBtn"
-                          onClick={() => handleAddToCart(product)}
-                        >
+                        <button type="button" className="ShopMain__addBtn" onClick={() => handleAddToCart(product)}>
                           <FaShoppingBasket />
                           Add to cart
                         </button>
@@ -897,46 +658,27 @@ const ShopMain = () => {
             )}
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <nav className="ShopMain__pagination" aria-label="Pagination">
-              <button
-                type="button"
-                className="ShopMain__pageBtn"
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
+              <button type="button" className="ShopMain__pageBtn" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page">
                 <FaChevronLeft />
-                <span>Previous</span>
               </button>
-
-              <div className="ShopMain__pageNumbers">
-                {pageNumbers.map((page, index) =>
-                  page === "gap" ? (
-                    <span key={`gap-${index}`} className="ShopMain__pageGap">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      key={page}
-                      className={`ShopMain__pageBox ${currentPage === page ? "is-active" : ""}`}
-                      aria-current={currentPage === page ? "page" : undefined}
-                      onClick={() => goToPage(page)}
-                    >
-                      {page}
-                    </button>
-                  )
-                )}
-              </div>
-
-              <button
-                type="button"
-                className="ShopMain__pageBtn ShopMain__pageBtn--next"
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={currentPage === totalPages}
-              >
-                <span>Next</span>
+              {pageNumbers.map((page, index) =>
+                page === "gap" ? (
+                  <span key={`gap-${index}`} className="ShopMain__pageGap">…</span>
+                ) : (
+                  <button
+                    type="button"
+                    key={page}
+                    className={`ShopMain__pageBtn ${currentPage === page ? "ShopMain__pageBtn--active" : ""}`}
+                    aria-current={currentPage === page ? "page" : undefined}
+                    onClick={() => goToPage(page)}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+              <button type="button" className="ShopMain__pageBtn" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages} aria-label="Next page">
                 <FaChevronRight />
               </button>
             </nav>
@@ -944,21 +686,19 @@ const ShopMain = () => {
         </main>
       </div>
 
-      {/* Scroll to top */}
       <button
         type="button"
-        className={`ShopMain__scrollTop ${showScrollTop ? "is-visible" : ""}`}
+        className={`ShopMain__scrollTop ${showScrollTop ? "ShopMain__scrollTop--visible" : ""}`}
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         aria-label="Scroll to top"
       >
         <FaArrowUp />
       </button>
 
-      {/* Toast */}
       {toast && (
-        <div className={`ShopMain__toast is-${toast.type}`} role="status">
+        <div className={`ShopMain__toast ShopMain__toast--${toast.type}`} role="status">
           {toast.type === "love" ? <FaHeart /> : <FaCheck />}
-          <p>{toast.message}</p>
+          <span>{toast.message}</span>
         </div>
       )}
     </section>

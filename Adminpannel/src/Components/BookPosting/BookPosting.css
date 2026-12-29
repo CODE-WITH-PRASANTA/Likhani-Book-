@@ -1,28 +1,36 @@
 /* =========================================================
-   BOOKPOSTING ADMIN PANEL
+   BOOKPOSTING ADMIN PANEL - PREMIUM RESPONSIVE STYLES
 ========================================================= */
 
 .BookPosting {
   --BookPosting-primary: #ff5a0a;
   --BookPosting-primaryDark: #e94b00;
+  --BookPosting-primaryLight: #fff4ed;
   --BookPosting-navy: #102a43;
   --BookPosting-text: #17324d;
-  --BookPosting-muted: #7890a6;
-  --BookPosting-border: #e4ebf2;
+  --BookPosting-muted: #64748b;
+  --BookPosting-border: #e2e8f0;
   --BookPosting-bg: #f7fafc;
   --BookPosting-white: #ffffff;
-  --BookPosting-green: #22c55e;
+  --BookPosting-green: #16a34a;
   --BookPosting-red: #ef4444;
   --BookPosting-blue: #1683ff;
+  --BookPosting-shadow-sm: 0 1px 3px rgba(16, 42, 67, 0.05);
+  --BookPosting-shadow-md: 0 8px 24px rgba(25, 50, 75, 0.06);
+  --BookPosting-shadow-lg: 0 18px 36px rgba(16, 42, 67, 0.14);
 
   width: 100%;
   min-height: 100vh;
-  padding: 24px;
+  padding: clamp(14px, 2vw, 24px);
   background: var(--BookPosting-bg);
   color: var(--BookPosting-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   box-sizing: border-box;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
 .BookPosting *,
@@ -40,40 +48,43 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 22px;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
 .BookPosting-headerLeft {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
+  min-width: 0;
 }
 
 .BookPosting-headerIcon {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
   background: linear-gradient(135deg, #ff650f, #ff4d00);
-  color: white;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  box-shadow: 0 10px 25px rgba(255, 90, 10, 0.22);
+  font-size: 20px;
+  box-shadow: 0 8px 20px rgba(255, 90, 10, 0.22);
+  flex-shrink: 0;
 }
 
 .BookPosting-header h1 {
   margin: 0;
-  font-size: 27px;
-  line-height: 1.2;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--BookPosting-navy);
 }
 
 .BookPosting-header p {
-  margin: 5px 0 0;
+  margin: 3px 0 0;
   color: var(--BookPosting-muted);
   font-size: 13px;
 }
@@ -81,92 +92,21 @@
 .BookPosting-headerRight {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 .BookPosting-breadcrumb {
   display: flex;
   align-items: center;
-  gap: 9px;
-  color: #72869a;
-  font-size: 13px;
+  gap: 8px;
+  color: #64748b;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
 .BookPosting-breadcrumb svg {
-  font-size: 9px;
-}
-
-/* =========================================================
-   SHARE BUTTON
-========================================================= */
-
-.BookPosting-shareButton {
-  position: relative;
-  overflow: hidden;
-  height: 44px;
-  padding: 0 20px 0 8px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #14385a, #0b2237);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.2px;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(16, 42, 67, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.BookPosting-shareButton::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -70%;
-  width: 45%;
-  height: 100%;
-  background: linear-gradient(100deg,
-      transparent,
-      rgba(255, 255, 255, 0.22),
-      transparent);
-  transform: skewX(-20deg);
-  transition: left 0.6s ease;
-}
-
-.BookPosting-shareButton:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(16, 42, 67, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-.BookPosting-shareButton:hover::after {
-  left: 130%;
-}
-
-.BookPosting-shareButton:active {
-  transform: translateY(0);
-}
-
-.BookPosting-shareButton:focus-visible {
-  outline: 3px solid rgba(255, 90, 10, 0.45);
-  outline-offset: 2px;
-}
-
-.BookPosting-shareIcon {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ff650f, #ff4d00);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  box-shadow: 0 4px 10px rgba(255, 90, 10, 0.45);
+  font-size: 10px;
 }
 
 /* =========================================================
@@ -177,18 +117,18 @@
 .BookPosting-listCard {
   width: 100%;
   background: var(--BookPosting-white);
-  border: 1px solid rgba(228, 235, 242, 0.9);
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(25, 50, 75, 0.05);
+  border: 1px solid var(--BookPosting-border);
+  border-radius: 16px;
+  box-shadow: var(--BookPosting-shadow-md);
 }
 
 .BookPosting-formCard {
-  padding: 22px;
+  padding: clamp(16px, 2vw, 24px);
   margin-bottom: 20px;
 }
 
 .BookPosting-listCard {
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* =========================================================
@@ -199,56 +139,76 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 14px;
   margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.BookPosting-cardHeaderActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .BookPosting-cardTitle {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
 }
 
 .BookPosting-cardTitle .BookPosting-cardIcon,
-.BookPosting-cardTitle>span:first-child {
-  width: 32px;
-  height: 32px;
+.BookPosting-cardTitle > span:first-child {
+  width: 34px;
+  height: 34px;
   border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--BookPosting-primary);
-  background: #fff2eb;
+  background: var(--BookPosting-primaryLight);
   flex-shrink: 0;
 }
 
 .BookPosting-cardTitle h2 {
   margin: 0;
   color: var(--BookPosting-navy);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .BookPosting-clearButton {
-  border: 0;
+  border: 1px solid #fed7aa;
   outline: 0;
-  background: #fff1e9;
+  background: var(--BookPosting-primaryLight);
   color: var(--BookPosting-primary);
-  border-radius: 9px;
-  padding: 10px 14px;
-  display: flex;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: 0.25s ease;
+  transition: all 0.2s ease;
 }
 
 .BookPosting-clearButton:hover {
   background: var(--BookPosting-primary);
-  color: white;
-  transform: translateY(-1px);
+  border-color: var(--BookPosting-primary);
+  color: #ffffff;
+}
+
+.BookPosting-backButton {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #e2e8f0;
+}
+
+.BookPosting-backButton:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
 /* =========================================================
@@ -263,7 +223,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 
 .BookPosting-field {
@@ -273,10 +233,10 @@
 .BookPosting-field label,
 .BookPosting-labelRow label {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   color: var(--BookPosting-navy);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .BookPosting-field label span,
@@ -284,39 +244,202 @@
   color: var(--BookPosting-primary);
 }
 
-.BookPosting-field input,
-.BookPosting-field select {
+.BookPosting-field input {
   width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid #dfe7ee;
+  height: 42px;
+  padding: 0 13px;
+  border: 1.5px solid #dbe3ec;
   background: #fbfdff;
   border-radius: 9px;
   outline: none;
   color: var(--BookPosting-text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   transition: all 0.2s ease;
 }
 
 .BookPosting-field input::placeholder {
-  color: #9babbc;
+  color: #94a3b8;
+  font-weight: 400;
 }
 
-.BookPosting-field input:hover,
-.BookPosting-field select:hover {
-  border-color: #c7d4df;
+.BookPosting-field input:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
 }
 
-.BookPosting-field input:focus,
-.BookPosting-field select:focus {
+.BookPosting-field input:focus {
   border-color: var(--BookPosting-primary);
-  box-shadow: 0 0 0 3px rgba(255, 90, 10, 0.1);
-  background: white;
+  box-shadow: 0 0 0 3px rgba(255, 90, 10, 0.12);
+  background: #ffffff;
 }
 
-/* Input with leading icon (offer field) */
+/* =========================================================
+   PREMIUM CUSTOM DROPDOWN
+========================================================= */
 
+.BookPosting-dd {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.BookPosting-dd.is-compact {
+  width: auto;
+  min-width: 195px;
+}
+
+.BookPosting-ddTrigger {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 13px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--BookPosting-text);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1.5px solid #dbe3ec;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--BookPosting-shadow-sm);
+  text-align: left;
+}
+
+.BookPosting-dd.is-compact .BookPosting-ddTrigger {
+  height: 40px;
+  font-size: 13px;
+}
+
+.BookPosting-ddLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.BookPosting-ddIcon {
+  color: #64748b;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.BookPosting-ddValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.BookPosting-ddTrigger.is-placeholder .BookPosting-ddValue {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.BookPosting-ddTrigger:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.BookPosting-dd.is-open .BookPosting-ddTrigger,
+.BookPosting-ddTrigger:focus-visible {
+  border-color: var(--BookPosting-primary);
+  background: #ffffff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 90, 10, 0.14);
+}
+
+.BookPosting-ddChevron {
+  color: #64748b;
+  font-size: 12px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.BookPosting-dd.is-open .BookPosting-ddChevron {
+  transform: rotate(180deg);
+  color: var(--BookPosting-primary);
+}
+
+.BookPosting-ddMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  max-height: 250px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid var(--BookPosting-border);
+  border-radius: 12px;
+  box-shadow: var(--BookPosting-shadow-lg);
+  z-index: 80;
+  animation: BookPostingDropdownIn 0.16s ease-out;
+}
+
+@keyframes BookPostingDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.BookPosting-ddOption {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--BookPosting-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.BookPosting-ddOption:hover {
+  background: var(--BookPosting-primaryLight);
+  color: var(--BookPosting-primary);
+}
+
+.BookPosting-ddOption.is-selected {
+  background: var(--BookPosting-primaryLight);
+  color: var(--BookPosting-primaryDark);
+  font-weight: 600;
+}
+
+.BookPosting-ddCheck {
+  color: var(--BookPosting-primary);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.BookPosting-ddEmpty {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--BookPosting-muted);
+  text-align: center;
+}
+
+/* Input with leading icon */
 .BookPosting-inputIcon {
   position: relative;
 }
@@ -324,84 +447,15 @@
 .BookPosting-inputIcon svg {
   position: absolute;
   top: 50%;
-  left: 14px;
+  left: 13px;
   transform: translateY(-50%);
   color: var(--BookPosting-primary);
-  font-size: 12px;
+  font-size: 13px;
   pointer-events: none;
 }
 
 .BookPosting-field .BookPosting-inputIcon input {
   padding-left: 36px;
-}
-
-/* Discount Offer (₹ & % synced split control) */
-
-.BookPosting-discountHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-
-.BookPosting-discountHeader label {
-  margin-bottom: 0 !important;
-}
-
-.BookPosting-discountPresets {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.BookPosting-discountChip {
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #475569;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.BookPosting-discountChip:hover:not(:disabled) {
-  border-color: var(--BookPosting-primary);
-  color: var(--BookPosting-primary);
-  background: #fff4ed;
-}
-
-.BookPosting-discountChip.is-active {
-  background: var(--BookPosting-primary);
-  border-color: var(--BookPosting-primary);
-  color: #ffffff;
-}
-
-.BookPosting-discountChip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.BookPosting-discountChip--clear {
-  color: #dc2626;
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-
-.BookPosting-discountChip--clear:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #f87171;
-  color: #b91c1c;
-}
-
-.BookPosting-discountSplit {
-  display: grid;
-  grid-template-columns: 1.35fr 0.85fr;
-  gap: 8px;
-  align-items: stretch;
 }
 
 .BookPosting-percentBox {
@@ -411,108 +465,54 @@
 }
 
 .BookPosting-field .BookPosting-percentBox input {
-  padding-right: 54px;
-  font-weight: 700;
+  padding-right: 48px;
+  font-weight: 600;
   color: var(--BookPosting-navy);
 }
 
 .BookPosting-percentBadge {
   position: absolute;
-  right: 8px;
+  right: 7px;
   top: 50%;
   transform: translateY(-50%);
-  background: #fff4ed;
+  background: var(--BookPosting-primaryLight);
   color: var(--BookPosting-primary);
   border: 1px solid #fed7aa;
-  font-size: 10px;
-  font-weight: 800;
-  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
   border-radius: 6px;
   pointer-events: none;
-  letter-spacing: 0.3px;
 }
-
-/* Helper text under fields */
 
 .BookPosting-hint {
   display: block;
-  margin-top: 6px;
+  margin-top: 5px;
   min-height: 15px;
-  color: #92a3b3;
-  font-size: 10.5px;
+  color: #64748b;
+  font-size: 11.5px;
   line-height: 1.4;
 }
 
 .BookPosting-hintSuccess {
-  color: #159447;
-  font-weight: 700;
+  color: var(--BookPosting-green);
+  font-weight: 600;
 }
 
 .BookPosting-hintError {
   color: var(--BookPosting-red);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* =========================================================
-   SELECT DROPDOWN
-========================================================= */
-
-.BookPosting-selectWrapper {
-  position: relative;
-  width: 100%;
-}
-
-.BookPosting-selectWrapper::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
-  width: 8px;
-  height: 5px;
-  background-color: #7890a6;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  pointer-events: none;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-
-.BookPosting-selectWrapper:hover::after {
-  background-color: var(--BookPosting-primary);
-}
-
-.BookPosting-selectWrapper:focus-within::after {
-  transform: translateY(-50%) rotate(180deg);
-  background-color: var(--BookPosting-primary);
-}
-
-.BookPosting-selectWrapper select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  padding-right: 36px;
-  cursor: pointer;
-  background-color: #fbfdff;
-}
-
-.BookPosting-selectWrapper select.BookPosting-placeholder {
-  color: #9babbc;
-}
-
-.BookPosting-selectWrapper select option {
-  color: var(--BookPosting-text);
-  background: #ffffff;
-  padding: 8px 10px;
-}
-
-/* =========================================================
-   BOTTOM GRID
+   BOTTOM GRID (EDITOR & IMAGE UPLOAD)
 ========================================================= */
 
 .BookPosting-bottomGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
-  margin-top: 5px;
+  gap: 18px;
+  margin-top: 6px;
 }
 
 .BookPosting-descriptionSection,
@@ -521,29 +521,26 @@
 }
 
 .BookPosting-labelRow {
-  min-height: 25px;
+  min-height: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .BookPosting-descriptionHint,
 .BookPosting-imageHint {
-  color: #9aaabd;
-  font-size: 10px;
+  color: #64748b;
+  font-size: 11.5px;
 }
-
-/* =========================================================
-   TINYMCE
-========================================================= */
 
 .BookPosting-editorWrapper {
   width: 100%;
   overflow: hidden;
-  border-radius: 8px;
-  border: 1px solid #dfe7ee;
-  background: white;
+  border-radius: 10px;
+  border: 1.5px solid #dbe3ec;
+  background: #ffffff;
 }
 
 .BookPosting-editorWrapper .tox {
@@ -553,75 +550,63 @@
 .BookPosting-editorWrapper .tox .tox-toolbar,
 .BookPosting-editorWrapper .tox .tox-toolbar__primary {
   background: #f8fafc !important;
-  border-color: #e5ebf0 !important;
+  border-color: var(--BookPosting-border) !important;
 }
-
-.BookPosting-editorWrapper .tox .tox-edit-area::before {
-  border: 0 !important;
-}
-
-.BookPosting-editorWrapper .tox-statusbar {
-  border-color: #e5ebf0 !important;
-}
-
-/* =========================================================
-   IMAGE UPLOAD
-========================================================= */
 
 .BookPosting-imageUploadArea {
-  min-height: 182px;
+  min-height: 170px;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   overflow-x: auto;
-  padding: 4px 2px 9px;
+  padding: 4px 2px 10px;
   scrollbar-width: thin;
 }
 
 .BookPosting-uploadBox {
-  flex: 0 0 170px;
+  flex: 0 0 175px;
   height: 145px;
-  border: 1px dashed #cbd7e1;
-  border-radius: 9px;
-  background: #fbfdff;
-  color: #8296aa;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  transition: 0.25s ease;
+  gap: 6px;
+  transition: all 0.2s ease;
 }
 
 .BookPosting-uploadBox svg {
-  font-size: 25px;
-  color: #8da1b4;
+  font-size: 24px;
+  color: var(--BookPosting-primary);
 }
 
 .BookPosting-uploadBox strong {
-  font-size: 11px;
-  color: #526b82;
+  font-size: 12.5px;
+  color: var(--BookPosting-navy);
 }
 
 .BookPosting-uploadBox span {
-  font-size: 9px;
-  color: #a0afbd;
+  font-size: 11px;
+  color: #94a3b8;
 }
 
 .BookPosting-uploadBox:hover {
   border-color: var(--BookPosting-primary);
-  background: #fffaf7;
-  transform: translateY(-2px);
+  background: var(--BookPosting-primaryLight);
 }
 
 .BookPosting-imagePreview {
   position: relative;
-  flex: 0 0 125px;
-  width: 125px;
+  flex: 0 0 120px;
+  width: 120px;
   height: 145px;
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
+  border: 1px solid var(--BookPosting-border);
   background: #edf3f7;
 }
 
@@ -636,18 +621,17 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(40, 50, 60, 0.7);
-  color: white;
-  font-size: 9px;
+  background: rgba(16, 42, 67, 0.78);
+  color: #ffffff;
+  font-size: 11px;
   cursor: pointer;
-  transition: 0.2s ease;
 }
 
 .BookPosting-imagePreview button:hover {
@@ -657,68 +641,56 @@
 .BookPosting-addMoreImage {
   flex: 0 0 105px;
   height: 145px;
-  border: 0;
-  border-radius: 9px;
-  background: #f2f6f9;
-  color: #8194a7;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
-  transition: 0.25s ease;
-}
-
-.BookPosting-addMoreImage svg {
-  font-size: 20px;
-}
-
-.BookPosting-addMoreImage span {
-  font-size: 10px;
 }
 
 .BookPosting-addMoreImage:hover {
-  background: #eaf0f5;
+  border-color: var(--BookPosting-primary);
   color: var(--BookPosting-primary);
+  background: var(--BookPosting-primaryLight);
 }
-
-/* =========================================================
-   FORM ACTION
-========================================================= */
 
 .BookPosting-formActions {
   display: flex;
   justify-content: flex-start;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .BookPosting-submitButton {
-  min-width: 140px;
+  min-width: 160px;
   height: 44px;
-  padding: 0 20px;
+  padding: 0 22px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #ff650f, #ff4f00);
-  color: white;
-  display: flex;
+  color: #ffffff;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 800;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 9px 20px rgba(255, 90, 10, 0.2);
-  transition: 0.25s ease;
+  box-shadow: 0 8px 18px rgba(255, 90, 10, 0.22);
+  transition: all 0.2s ease;
 }
 
 .BookPosting-submitButton:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 25px rgba(255, 90, 10, 0.28);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(255, 90, 10, 0.3);
 }
 
 /* =========================================================
-   LIST HEADER
+   LIST HEADER, SEARCH & FILTER
 ========================================================= */
 
 .BookPosting-listHeader {
@@ -726,73 +698,79 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
   border-bottom: 1px solid var(--BookPosting-border);
+  flex-wrap: wrap;
 }
 
 .BookPosting-listTitle {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
 }
 
-.BookPosting-listTitle>span {
-  width: 33px;
-  height: 33px;
+.BookPosting-listTitle > span {
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--BookPosting-primary);
-  background: #fff2eb;
+  background: var(--BookPosting-primaryLight);
   border-radius: 9px;
+  flex-shrink: 0;
 }
 
 .BookPosting-listTitle h2 {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--BookPosting-navy);
 }
 
 .BookPosting-listTitle h2 small {
   margin-left: 5px;
-  color: #8195a8;
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--BookPosting-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .BookPosting-listTitle p {
-  margin: 3px 0 0;
-  font-size: 10px;
-  color: #94a5b5;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--BookPosting-muted);
 }
 
 .BookPosting-listTools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-/* =========================================================
-   SEARCH
-========================================================= */
-
 .BookPosting-searchBox {
-  width: 185px;
-  height: 38px;
-  border: 1px solid #e0e8ef;
-  border-radius: 8px;
+  width: 220px;
+  height: 40px;
+  border: 1.5px solid #dbe3ec;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 12px;
   background: #fbfdff;
+  transition: all 0.2s ease;
+}
+
+.BookPosting-searchBox:focus-within {
+  border-color: var(--BookPosting-primary);
+  box-shadow: 0 0 0 3px rgba(255, 90, 10, 0.12);
+  background: #ffffff;
 }
 
 .BookPosting-searchBox svg {
-  color: #8da0b2;
-  font-size: 12px;
+  color: #64748b;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 
 .BookPosting-searchBox input {
@@ -801,142 +779,105 @@
   background: transparent;
   width: 100%;
   min-width: 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--BookPosting-text);
 }
 
-.BookPosting-searchBox input::placeholder {
-  color: #9babbc;
-}
-
-/* =========================================================
-   FILTER
-========================================================= */
-
-.BookPosting-filterBox {
-  width: 190px;
-  height: 38px;
-  border: 1px solid #e0e8ef;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 9px;
-  background: #fbfdff;
-}
-
-.BookPosting-filterBox svg {
-  color: #8da0b2;
-  font-size: 11px;
-}
-
-.BookPosting-filterBox select {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #50667b;
-  font-size: 11px;
-}
-
-/* =========================================================
-   EXPORT
-========================================================= */
-
 .BookPosting-exportButton {
-  height: 38px;
-  padding: 0 13px;
+  height: 40px;
+  padding: 0 15px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--BookPosting-primary);
-  color: white;
-  display: flex;
+  color: #ffffff;
+  display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: 0.25s ease;
 }
 
 .BookPosting-exportButton:hover {
   background: var(--BookPosting-primaryDark);
-  transform: translateY(-1px);
 }
 
 /* =========================================================
-   SELECTION BAR
+   SELECTION BAR & TABLE
 ========================================================= */
 
 .BookPosting-selectionBar {
   margin: 12px 20px 0;
-  padding: 8px 12px;
-  border-radius: 7px;
+  padding: 9px 14px;
+  border-radius: 8px;
   background: #eff8ff;
-  color: #2375b9;
+  color: #1d4ed8;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 12.5px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.BookPosting-selectionBar div {
+.BookPosting-selectionBar > div {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .BookPosting-selectionBar button {
   border: 0;
   background: transparent;
-  color: #2375b9;
-  font-size: 10px;
-  font-weight: 700;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-/* =========================================================
-   TABLE
-========================================================= */
+.BookPosting-bulkDeleteBtn {
+  color: #ef4444 !important;
+  border: 1px solid #fecaca !important;
+  background: #fef2f2 !important;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
 
 .BookPosting-tableWrapper {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .BookPosting-table {
   width: 100%;
-  min-width: 1050px;
+  min-width: 980px;
   border-collapse: collapse;
 }
 
 .BookPosting-table th {
-  height: 42px;
-  padding: 0 8px;
+  height: 44px;
+  padding: 0 10px;
   background: #f8fafc;
-  color: #71869a;
-  font-size: 10px;
-  font-weight: 800;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
   text-align: left;
   white-space: nowrap;
   border-bottom: 1px solid var(--BookPosting-border);
 }
 
 .BookPosting-table td {
-  height: 58px;
-  padding: 7px 8px;
-  border-bottom: 1px solid #edf1f5;
+  height: 62px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #f1f5f9;
   color: var(--BookPosting-text);
-  font-size: 11px;
+  font-size: 13px;
   vertical-align: middle;
 }
 
-.BookPosting-table tbody tr {
-  transition: 0.2s ease;
-}
-
 .BookPosting-table tbody tr:hover {
-  background: #fbfdff;
+  background: #f8fafc;
 }
 
 .BookPosting-table tbody tr.BookPosting-selectedRow {
@@ -948,9 +889,9 @@
   -webkit-appearance: none;
   width: 16px;
   height: 16px;
-  border: 1.5px solid #b9c7d3;
+  border: 1.5px solid #cbd5e1;
   border-radius: 4px;
-  background: white;
+  background: #ffffff;
   cursor: pointer;
   position: relative;
 }
@@ -967,29 +908,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-size: 10px;
-  font-weight: 900;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .BookPosting-checkboxColumn {
   width: 40px;
 }
 
-/* =========================================================
-   TABLE IMAGE
-========================================================= */
-
 .BookPosting-tableImage {
   width: 42px;
-  height: 48px;
+  height: 50px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 6px;
   background: #edf2f6;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #95a5b4;
+  color: #94a3b8;
 }
 
 .BookPosting-tableImage img {
@@ -998,100 +935,83 @@
   object-fit: cover;
 }
 
-/* =========================================================
-   BOOK INFO
-========================================================= */
-
 .BookPosting-bookInfo {
-  max-width: 180px;
+  max-width: 210px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .BookPosting-bookInfo strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--BookPosting-navy);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .BookPosting-bookInfo span {
-  color: #91a0af;
-  font-size: 9px;
+  color: #64748b;
+  font-size: 11.5px;
 }
-
-/* =========================================================
-   CATEGORY BADGE
-========================================================= */
 
 .BookPosting-categoryBadge {
   display: inline-flex;
-  max-width: 160px;
-  padding: 5px 8px;
-  border-radius: 7px;
+  max-width: 170px;
+  padding: 4px 9px;
+  border-radius: 999px;
   background: #e9f6ff;
-  color: #197cae;
-  font-size: 8px;
-  font-weight: 800;
-  line-height: 1.2;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .BookPosting-categoryRegional {
   background: #fff1e4;
-  color: #c2570c;
+  color: #c2410c;
 }
-
-/* =========================================================
-   PRICE & OFFER
-========================================================= */
 
 .BookPosting-price {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
   white-space: nowrap;
 }
 
 .BookPosting-price strong {
   color: var(--BookPosting-navy);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .BookPosting-price del {
-  color: #9aa7b3;
-  font-size: 9px;
+  color: #94a3b8;
+  font-size: 11.5px;
 }
 
 .BookPosting-offerBadge {
-  padding: 3px 6px;
-  border-radius: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
   background: #e7f9ef;
-  color: #159447;
-  font-size: 8px;
+  color: #15803d;
+  font-size: 10.5px;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
 }
 
-/* =========================================================
-   STOCK AVAILABLE
-========================================================= */
-
 .BookPosting-stock {
-  min-width: 34px;
-  height: 25px;
+  min-width: 36px;
+  height: 26px;
   padding: 0 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: #e7f9ef;
-  color: #159447;
+  color: #15803d;
   border-radius: 7px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1105,19 +1025,14 @@
   color: var(--BookPosting-red);
 }
 
-/* =========================================================
-   TOGGLE
-========================================================= */
-
 .BookPosting-toggle {
-  width: 38px;
+  width: 40px;
   height: 22px;
   border: 0;
   border-radius: 20px;
   padding: 3px;
-  background: #d3dde5;
+  background: #cbd5e1;
   cursor: pointer;
-  transition: 0.25s ease;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1126,854 +1041,134 @@
 .BookPosting-toggle span {
   width: 16px;
   height: 16px;
-  background: white;
+  background: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  transition: 0.25s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-.BookPosting-toggleActive {
-  background: var(--BookPosting-green);
-  justify-content: flex-end;
-}
-
-.BookPosting-toggleFeatured {
-  background: var(--BookPosting-primary);
-  justify-content: flex-end;
-}
-
-.BookPosting-toggleTopSelling {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  justify-content: flex-end;
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
-}
-
-.BookPosting-toggleBestSeller {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
-  justify-content: flex-end;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
-}
-
-/* =========================================================
-   ACTIONS
-========================================================= */
+.BookPosting-toggleActive { background: var(--BookPosting-green); justify-content: flex-end; }
+.BookPosting-toggleFeatured { background: var(--BookPosting-primary); justify-content: flex-end; }
+.BookPosting-toggleTopSelling { background: linear-gradient(135deg, #f59e0b, #d97706); justify-content: flex-end; }
+.BookPosting-toggleBestSeller { background: linear-gradient(135deg, #ef4444, #dc2626); justify-content: flex-end; }
 
 .BookPosting-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .BookPosting-actionButton {
   width: 33px;
   height: 33px;
-  border-radius: 7px;
-  border: 1px solid #e1e9ef;
+  border-radius: 8px;
+  border: 1px solid var(--BookPosting-border);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: 0.2s ease;
-  background: white;
-  font-size: 11px;
+  background: #ffffff;
+  font-size: 13px;
 }
 
-.BookPosting-viewAction {
-  color: #526b82;
-}
-
-.BookPosting-viewAction:hover {
-  color: var(--BookPosting-navy);
-  background: #f3f7fa;
-}
-
-.BookPosting-editAction {
-  color: var(--BookPosting-blue);
-  background: #eff7ff;
-  border-color: #d8ebff;
-}
-
-.BookPosting-editAction:hover {
-  background: var(--BookPosting-blue);
-  color: white;
-}
-
-.BookPosting-deleteAction {
-  color: var(--BookPosting-red);
-  background: #fff0f1;
-  border-color: #ffdce0;
-}
-
-.BookPosting-deleteAction:hover {
-  background: var(--BookPosting-red);
-  color: white;
-}
-
-/* =========================================================
-   EMPTY STATE
-========================================================= */
+.BookPosting-viewAction { color: #475569; }
+.BookPosting-editAction { color: var(--BookPosting-blue); background: #eff6ff; border-color: #bfdbfe; }
+.BookPosting-deleteAction { color: var(--BookPosting-red); background: #fef2f2; border-color: #fecaca; }
 
 .BookPosting-emptyState {
-  height: 250px !important;
+  height: 220px !important;
   text-align: center;
 }
 
 .BookPosting-emptyState svg {
   display: block;
   margin: 0 auto 10px;
-  color: #a8b7c5;
-  font-size: 30px;
+  color: #94a3b8;
+  font-size: 32px;
 }
 
-.BookPosting-emptyState strong,
-.BookPosting-emptyState span {
-  display: block;
-}
-
-.BookPosting-emptyState strong {
-  font-size: 14px;
-}
-
-.BookPosting-emptyState span {
-  margin-top: 4px;
-  color: #95a5b3;
-  font-size: 11px;
-}
-
-/* =========================================================
-   PAGINATION
-========================================================= */
+.BookPosting-emptyState strong { display: block; font-size: 14.5px; color: var(--BookPosting-navy); }
+.BookPosting-emptyState span { display: block; font-size: 12.5px; color: var(--BookPosting-muted); margin-top: 4px; }
 
 .BookPosting-pagination {
   padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-.BookPosting-paginationInfo {
-  color: #8194a7;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.BookPosting-paginationInfo strong {
-  color: var(--BookPosting-text);
-}
-
-.BookPosting-paginationControls {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
+.BookPosting-paginationInfo { color: var(--BookPosting-muted); font-size: 12.5px; }
+.BookPosting-paginationControls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .BookPosting-paginationControls button {
-  min-width: 33px;
-  height: 33px;
-  padding: 0 9px;
-  border: 1px solid #e1e8ee;
-  border-radius: 7px;
-  background: white;
-  color: #516b82;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-  transition: 0.2s ease;
+  min-width: 34px; height: 34px; padding: 0 10px;
+  border: 1px solid var(--BookPosting-border); border-radius: 8px;
+  background: #ffffff; color: #475569;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; font-size: 12.5px; font-weight: 600;
 }
-
-.BookPosting-paginationControls button:hover:not(:disabled) {
-  border-color: var(--BookPosting-primary);
-  color: var(--BookPosting-primary);
-}
-
-.BookPosting-paginationControls button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.BookPosting-paginationControls button.BookPosting-pageActive {
-  color: white;
-  background: var(--BookPosting-navy);
-  border-color: var(--BookPosting-navy);
-}
-
-.BookPosting-paginationControls button svg {
-  font-size: 8px;
-}
-
-.BookPosting-perPage {
-  padding: 9px 12px;
-  border: 1px solid #e1e8ee;
-  border-radius: 7px;
-  color: #657b90;
-  font-size: 10px;
-}
+.BookPosting-paginationControls button.BookPosting-pageActive { background: var(--BookPosting-navy); color: #ffffff; border-color: var(--BookPosting-navy); }
+.BookPosting-paginationControls button:disabled { opacity: 0.45; cursor: not-allowed; }
+.BookPosting-perPage { padding: 8px 12px; border: 1px solid var(--BookPosting-border); border-radius: 8px; color: #475569; font-size: 12px; }
 
 /* =========================================================
-   MODAL OVERLAY
+   MODALS & TOAST
 ========================================================= */
 
 .BookPosting-modalOverlay {
-  position: fixed;
-  z-index: 9999;
-  inset: 0;
-  padding: 20px;
-  background: rgba(12, 28, 43, 0.58);
-  backdrop-filter: blur(5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: BookPostingFadeIn 0.2s ease;
+  position: fixed; z-index: 9999; inset: 0; padding: 16px;
+  background: rgba(12, 28, 43, 0.56); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
 }
-
-@keyframes BookPostingFadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-/* =========================================================
-   MODAL
-========================================================= */
 
 .BookPosting-modal {
-  width: min(900px, 100%);
-  max-height: calc(100vh - 40px);
-  overflow: auto;
-  background: white;
-  border-radius: 18px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.2);
-  animation: BookPostingModalIn 0.25s ease;
-}
-
-@keyframes BookPostingModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(15px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.BookPosting-modalHeader {
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--BookPosting-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.BookPosting-modalHeader>div {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.BookPosting-modalIcon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #fff1e9;
-  color: var(--BookPosting-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.BookPosting-modalHeader h3 {
-  margin: 0;
-  color: var(--BookPosting-navy);
-  font-size: 17px;
-}
-
-.BookPosting-modalHeader p {
-  margin: 3px 0 0;
-  color: #91a1af;
-  font-size: 10px;
-}
-
-.BookPosting-modalHeader>button {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: #f4f7f9;
-  color: #6f8294;
-  cursor: pointer;
-}
-
-.BookPosting-modalHeader>button:hover {
-  background: #fff0f0;
-  color: var(--BookPosting-red);
-}
-
-/* =========================================================
-   VIEW MODAL
-========================================================= */
-
-.BookPosting-viewContent {
-  padding: 20px;
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 25px;
-}
-
-.BookPosting-viewImages {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 9px;
-  align-content: start;
-}
-
-.BookPosting-viewImages img {
-  width: 100%;
-  height: 175px;
-  object-fit: cover;
-  border-radius: 10px;
-  background: #f1f5f8;
-}
-
-.BookPosting-noImage {
-  height: 175px;
-  grid-column: 1 / -1;
-  border-radius: 10px;
-  background: #f1f5f8;
-  color: #8799aa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.BookPosting-viewTitleRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-}
-
-.BookPosting-viewCategory {
-  display: inline-flex;
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: #e9f6ff;
-  color: #197cae;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.BookPosting-viewTitleRow h2 {
-  margin: 10px 0 4px;
-  color: var(--BookPosting-navy);
-  font-size: 23px;
-}
-
-.BookPosting-viewTitleRow p {
-  margin: 0;
-  color: #8497a9;
-  font-size: 12px;
-}
-
-.BookPosting-viewOffer {
-  height: fit-content;
-  padding: 7px 10px;
-  border-radius: 7px;
-  background: #e7f9ef;
-  color: #159447;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.BookPosting-viewGrid {
-  margin-top: 20px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.BookPosting-viewGrid>div {
-  padding: 11px;
-  border-radius: 8px;
-  background: #f7fafc;
-}
-
-.BookPosting-viewGrid span {
-  display: block;
-  margin-bottom: 4px;
-  color: #91a1af;
-  font-size: 9px;
-}
-
-.BookPosting-viewGrid strong {
-  color: var(--BookPosting-navy);
-  font-size: 12px;
-}
-
-.BookPosting-viewGrid strong del {
-  margin-left: 6px;
-  color: #9aa7b3;
-  font-size: 10px;
-  font-weight: 500;
-}
-
-.BookPosting-viewDescription {
-  margin-top: 18px;
-}
-
-.BookPosting-viewDescription h4 {
-  margin: 0 0 7px;
-  color: var(--BookPosting-navy);
-  font-size: 13px;
-}
-
-.BookPosting-viewDescription>div {
-  max-height: 190px;
-  overflow-y: auto;
-  color: #667d91;
-  font-size: 12px;
-  line-height: 1.7;
-  padding-right: 8px;
-}
-
-.BookPosting-modalFooter {
-  padding: 14px 20px;
-  border-top: 1px solid var(--BookPosting-border);
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.BookPosting-modalFooter button {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.BookPosting-modalClose {
-  border: 1px solid #dfe7ee;
-  background: white;
-  color: #60768a;
-}
-
-.BookPosting-modalEdit {
-  border: 0;
-  background: var(--BookPosting-primary);
-  color: white;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-/* =========================================================
-   DELETE MODAL
-========================================================= */
-
-.BookPosting-deleteModal {
-  width: min(410px, 100%);
-  padding: 30px;
-  text-align: center;
-}
-
-.BookPosting-deleteIcon {
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 15px;
-  border-radius: 50%;
-  background: #fff0f1;
-  color: var(--BookPosting-red);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 23px;
-}
-
-.BookPosting-deleteModal h3 {
-  margin: 0;
-  color: var(--BookPosting-navy);
-  font-size: 19px;
-}
-
-.BookPosting-deleteModal p {
-  margin: 9px auto 22px;
-  max-width: 320px;
-  color: #8295a7;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.BookPosting-deleteActions {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-
-.BookPosting-deleteActions button {
-  min-width: 105px;
-  height: 39px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.BookPosting-cancelDelete {
-  border: 1px solid #dfe7ee;
-  background: white;
-  color: #60758a;
-}
-
-.BookPosting-confirmDelete {
-  border: 0;
-  background: var(--BookPosting-red);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-/* =========================================================
-   SHARE MODAL
-========================================================= */
-
-.BookPosting-shareModal {
-  width: min(480px, 100%);
-}
-
-.BookPosting-shareBody {
-  padding: 20px;
-}
-
-.BookPosting-sharePreview {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #fff6f0, #f4f9fd);
-  border: 1px solid #f3e4d9;
-}
-
-.BookPosting-shareThumbs {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  padding-left: 12px;
-}
-
-.BookPosting-shareThumbs img {
-  position: relative;
-  width: 46px;
-  height: 62px;
-  margin-left: -12px;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 2px solid #ffffff;
-  box-shadow: 0 6px 14px rgba(16, 42, 67, 0.2);
-}
-
-.BookPosting-shareThumbs img:nth-child(1) {
-  transform: rotate(-5deg);
-}
-
-.BookPosting-shareThumbs img:nth-child(3) {
-  transform: rotate(5deg);
-}
-
-.BookPosting-shareThumbEmpty {
-  width: 52px;
-  height: 62px;
-  margin-left: -12px;
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--BookPosting-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 6px 14px rgba(16, 42, 67, 0.12);
-}
-
-.BookPosting-shareInfo {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.BookPosting-shareInfo strong {
-  color: var(--BookPosting-navy);
-  font-size: 14px;
-}
-
-.BookPosting-shareInfo span {
-  color: #7f93a6;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.BookPosting-shareLabel {
-  display: block;
-  margin: 20px 0 8px;
-  color: var(--BookPosting-navy);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.BookPosting-shareLink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 5px 0 13px;
-  border: 1px solid #dfe7ee;
-  border-radius: 11px;
-  background: #fbfdff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.BookPosting-shareLink:focus-within {
-  border-color: var(--BookPosting-primary);
-  box-shadow: 0 0 0 3px rgba(255, 90, 10, 0.1);
-}
-
-.BookPosting-shareLink>svg {
-  flex-shrink: 0;
-  color: #8da0b2;
-  font-size: 12px;
-}
-
-.BookPosting-shareLink input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #4d6479;
-  font-family: inherit;
-  font-size: 12px;
-  text-overflow: ellipsis;
-}
-
-.BookPosting-shareLink button {
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--BookPosting-navy);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 0.25s ease, transform 0.2s ease;
-}
-
-.BookPosting-shareLink button:hover {
-  transform: translateY(-1px);
-  background: #0b2237;
-}
-
-.BookPosting-shareLink button.BookPosting-copied {
-  background: var(--BookPosting-green);
-}
-
-.BookPosting-shareGrid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-.BookPosting-shareTarget {
-  padding: 12px 4px 10px;
-  border: 1px solid #e6edf3;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #4d6479;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.BookPosting-shareTarget span {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  font-size: 16px;
-}
-
-.BookPosting-shareTarget:hover {
-  transform: translateY(-3px);
-  border-color: #d3dfe9;
-  box-shadow: 0 10px 20px rgba(16, 42, 67, 0.09);
-}
-
-.BookPosting-share-whatsapp span {
-  background: #25d366;
-}
-
-.BookPosting-share-facebook span {
-  background: #1877f2;
-}
-
-.BookPosting-share-twitter span {
-  background: #1da1f2;
-}
-
-.BookPosting-share-telegram span {
-  background: #229ed9;
-}
-
-.BookPosting-share-email span {
-  background: #ff5a0a;
-}
-
-.BookPosting-nativeShare {
-  width: 100%;
-  height: 44px;
-  margin-top: 18px;
-  border: 0;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #ff650f, #ff4f00);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 9px 20px rgba(255, 90, 10, 0.22);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.BookPosting-nativeShare:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 25px rgba(255, 90, 10, 0.3);
-}
-
-/* =========================================================
-   TOAST
-========================================================= */
+  width: min(900px, 100%); max-height: calc(100vh - 32px); overflow: auto;
+  background: #ffffff; border-radius: 16px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22);
+}
+
+.BookPosting-modalHeader { padding: 16px 20px; border-bottom: 1px solid var(--BookPosting-border); display: flex; align-items: center; justify-content: space-between; }
+.BookPosting-modalHeader > div { display: flex; align-items: center; gap: 11px; }
+.BookPosting-modalIcon { width: 38px; height: 38px; border-radius: 10px; background: var(--BookPosting-primaryLight); color: var(--BookPosting-primary); display: flex; align-items: center; justify-content: center; }
+.BookPosting-modalHeader h3 { margin: 0; color: var(--BookPosting-navy); font-size: 16.5px; }
+.BookPosting-modalHeader p { margin: 2px 0 0; color: var(--BookPosting-muted); font-size: 12px; }
+.BookPosting-modalHeader > button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #f1f5f9; color: #475569; cursor: pointer; }
+
+.BookPosting-viewContent { padding: 20px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; }
+.BookPosting-viewImages { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-content: start; }
+.BookPosting-viewImages img { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; }
+.BookPosting-viewGrid { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.BookPosting-viewGrid > div { padding: 10px; border-radius: 8px; background: #f8fafc; }
+.BookPosting-viewGrid span { display: block; margin-bottom: 3px; color: var(--BookPosting-muted); font-size: 11px; }
+.BookPosting-viewGrid strong { color: var(--BookPosting-navy); font-size: 13px; }
+.BookPosting-viewDescription > div { max-height: 190px; overflow-y: auto; color: #475569; font-size: 13px; line-height: 1.65; }
+
+.BookPosting-modalFooter { padding: 14px 20px; border-top: 1px solid var(--BookPosting-border); display: flex; justify-content: flex-end; gap: 8px; }
+.BookPosting-modalFooter button { height: 38px; padding: 0 15px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.BookPosting-modalClose { border: 1px solid var(--BookPosting-border); background: #ffffff; color: #475569; }
+.BookPosting-modalEdit { border: 0; background: var(--BookPosting-primary); color: #ffffff; display: inline-flex; align-items: center; gap: 6px; }
+
+.BookPosting-deleteModal { width: min(410px, 100%); padding: 26px; text-align: center; }
+.BookPosting-deleteIcon { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; background: #fef2f2; color: var(--BookPosting-red); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.BookPosting-deleteActions { display: flex; justify-content: center; gap: 8px; }
+.BookPosting-deleteActions button { min-width: 110px; height: 39px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.BookPosting-cancelDelete { border: 1px solid var(--BookPosting-border); background: #ffffff; color: #475569; }
+.BookPosting-confirmDelete { border: 0; background: var(--BookPosting-red); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 .BookPosting-toast {
-  position: fixed;
-  z-index: 10000;
-  top: 24px;
-  right: 24px;
-  min-width: 260px;
-  max-width: 380px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #123b29;
-  color: white;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.18);
-  animation: BookPostingToastIn 0.3s ease;
-  font-size: 12px;
-  font-weight: 600;
+  position: fixed; z-index: 10000; top: 20px; right: 20px; max-width: 380px;
+  padding: 12px 15px; border-radius: 10px; background: #123b29; color: #ffffff;
+  display: flex; align-items: center; gap: 10px; box-shadow: var(--BookPosting-shadow-lg);
+  font-size: 13px; font-weight: 600;
 }
-
-.BookPosting-toastError {
-  background: #6f1d24;
-}
-
-.BookPosting-toastIcon {
-  width: 25px;
-  height: 25px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@keyframes BookPostingToastIn {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
+.BookPosting-toastError { background: #7f1d1d; }
 
 /* =========================================================
-   REDUCED MOTION
-========================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-
-  .BookPosting *,
-  .BookPosting-modalOverlay,
-  .BookPosting-modal,
-  .BookPosting-toast {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* =========================================================
-   RESPONSIVE
+   RESPONSIVE BREAKPOINTS
 ========================================================= */
 
 @media (max-width: 1200px) {
-  .BookPosting {
-    padding: 18px;
-  }
-
   .BookPosting-formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .BookPosting-bottomGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .BookPosting-imageUploadArea {
-    min-height: 170px;
-  }
-
-  .BookPosting-listHeader {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .BookPosting-listTools {
@@ -1981,25 +1176,15 @@
   }
 
   .BookPosting-searchBox {
-    flex: 1;
+    flex: 1 1 200px;
   }
 
-  .BookPosting-filterBox {
-    flex: 0 0 200px;
+  .BookPosting-dd.is-compact {
+    flex: 0 1 210px;
   }
 }
 
 @media (max-width: 900px) {
-  .BookPosting-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .BookPosting-headerRight {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .BookPosting-breadcrumb {
     display: none;
   }
@@ -2008,112 +1193,18 @@
     grid-template-columns: 1fr;
   }
 
-  .BookPosting-viewImages {
-    grid-template-columns: repeat(4, minmax(100px, 1fr));
-  }
-
-  .BookPosting-viewImages img {
-    height: 140px;
-  }
-
   .BookPosting-viewGrid {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .BookPosting-pagination {
-    flex-wrap: wrap;
-  }
-
-  .BookPosting-paginationInfo {
-    width: 100%;
   }
 }
 
 @media (max-width: 650px) {
   .BookPosting {
-    padding: 10px;
-  }
-
-  .BookPosting-header {
-    margin-bottom: 13px;
-  }
-
-  .BookPosting-headerLeft {
-    align-items: flex-start;
-  }
-
-  .BookPosting-headerIcon {
-    width: 42px;
-    height: 42px;
-    font-size: 18px;
-    border-radius: 12px;
-  }
-
-  .BookPosting-header h1 {
-    font-size: 20px;
-  }
-
-  .BookPosting-header p {
-    font-size: 10px;
-    line-height: 1.5;
-  }
-
-  .BookPosting-shareButton {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .BookPosting-formCard {
-    padding: 14px;
-    border-radius: 13px;
-  }
-
-  .BookPosting-cardHeader {
-    align-items: flex-start;
-  }
-
-  .BookPosting-cardTitle h2 {
-    font-size: 16px;
-  }
-
-  .BookPosting-clearButton {
-    padding: 8px 9px;
-    font-size: 9px;
+    padding: 12px;
   }
 
   .BookPosting-formGrid {
     grid-template-columns: 1fr;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .BookPosting-field input,
-  .BookPosting-field select {
-    height: 40px;
-  }
-
-  .BookPosting-bottomGrid {
-    gap: 13px;
-  }
-
-  .BookPosting-imageUploadArea {
-    min-height: 150px;
-  }
-
-  .BookPosting-uploadBox {
-    flex-basis: 145px;
-    height: 130px;
-  }
-
-  .BookPosting-imagePreview {
-    flex-basis: 105px;
-    width: 105px;
-    height: 130px;
-  }
-
-  .BookPosting-addMoreImage {
-    flex-basis: 90px;
-    height: 130px;
   }
 
   .BookPosting-submitButton {
@@ -2125,15 +1216,15 @@
   }
 
   .BookPosting-listTools {
-    width: 100%;
     flex-direction: column;
     align-items: stretch;
   }
 
   .BookPosting-searchBox,
-  .BookPosting-filterBox,
+  .BookPosting-dd.is-compact,
   .BookPosting-exportButton {
     width: 100%;
+    min-width: 0;
     flex: none;
   }
 
@@ -2141,435 +1232,10 @@
     justify-content: center;
   }
 
-  .BookPosting-selectionBar {
-    margin-left: 14px;
-    margin-right: 14px;
-  }
-
-  .BookPosting-pagination {
-    padding: 14px;
-    justify-content: center;
-  }
-
-  .BookPosting-paginationControls {
-    width: 100%;
-    justify-content: center;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-
-  .BookPosting-paginationControls button {
-    flex-shrink: 0;
-  }
-
-  .BookPosting-perPage {
-    display: none;
-  }
-
-  .BookPosting-modalOverlay {
-    padding: 10px;
-  }
-
-  .BookPosting-modal {
-    max-height: calc(100vh - 20px);
-    border-radius: 14px;
-  }
-
-  .BookPosting-viewContent {
-    padding: 14px;
-    gap: 15px;
-  }
-
-  .BookPosting-viewImages {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .BookPosting-viewImages img {
-    height: 150px;
-  }
-
-  .BookPosting-viewTitleRow {
-    flex-direction: column;
-  }
-
-  .BookPosting-viewTitleRow h2 {
-    font-size: 20px;
-  }
-
-  .BookPosting-viewGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .BookPosting-modalFooter {
-    padding: 12px;
-  }
-
-  .BookPosting-modalFooter button {
-    flex: 1;
-  }
-
-  .BookPosting-deleteModal {
-    padding: 23px 16px;
-  }
-
-  .BookPosting-shareBody {
-    padding: 14px;
-  }
-
-  .BookPosting-shareGrid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .BookPosting-toast {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    min-width: 0;
+    top: 12px;
+    left: 12px;
+    right: 12px;
     max-width: none;
-  }
-}
-
-@media (max-width: 400px) {
-  .BookPosting-header h1 {
-    font-size: 18px;
-  }
-
-  .BookPosting-header p {
-    font-size: 9px;
-  }
-
-  .BookPosting-cardHeader {
-    flex-direction: column;
-  }
-
-  .BookPosting-clearButton {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .BookPosting-viewGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .BookPosting-deleteActions {
-    flex-direction: column;
-  }
-
-  .BookPosting-deleteActions button {
-    width: 100%;
-  }
-
-  .BookPosting-sharePreview {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* =========================================================
-   FLOATING ACTION TOOLBAR / CHATBOT-STYLE WIDGET
-========================================================= */
-
-.BookPosting-floatingWidget {
-  position: fixed;
-  right: 28px;
-  bottom: 28px;
-  z-index: 9998;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  pointer-events: auto;
-  font-family: inherit;
-}
-
-/* Tooltip when collapsed */
-.BookPosting-floatingTooltip {
-  background: #0b192c;
-  color: #ffffff;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 10px;
-  box-shadow: 0 8px 24px rgba(11, 25, 44, 0.35);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-  animation: BookPostingTooltipFade 0.25s ease;
-  position: relative;
-  white-space: nowrap;
-}
-
-.BookPosting-floatingTooltip small {
-  color: #94a3b8;
-  font-size: 11px;
-}
-
-.BookPosting-floatingTooltip::after {
-  content: "";
-  position: absolute;
-  bottom: -6px;
-  right: 20px;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid #0b192c;
-}
-
-@keyframes BookPostingTooltipFade {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Collapsed Launcher Button (looks like modern chatbot icon) */
-.BookPosting-floatingLauncher {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: none;
-  background: linear-gradient(135deg, #0b192c 0%, #1e3a5f 100%);
-  color: #ffffff;
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 10px 25px rgba(11, 25, 44, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.15);
-  position: relative;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.BookPosting-floatingLauncher:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 14px 30px rgba(11, 25, 44, 0.45), 0 0 0 2px var(--BookPosting-primary);
-}
-
-.BookPosting-launcherPulse {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 2px solid var(--BookPosting-primary);
-  opacity: 0.8;
-  animation: BookPostingPulse 2s infinite;
-  pointer-events: none;
-}
-
-@keyframes BookPostingPulse {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.9;
-  }
-
-  50% {
-    transform: scale(1.15);
-    opacity: 0;
-  }
-
-  100% {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-}
-
-.BookPosting-launcherBadge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 20px;
-  height: 20px;
-  background: #ff7228;
-  color: #ffffff;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #ffffff;
-}
-
-/* Expanded Floating Dock */
-.BookPosting-floatingDock {
-  width: 320px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(11, 25, 44, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  animation: BookPostingDockIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes BookPostingDockIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.BookPosting-floatingDockHeader {
-  background: #0b192c;
-  color: #ffffff;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.BookPosting-floatingDockTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.BookPosting-dockPulse {
-  width: 8px;
-  height: 8px;
-  background: #22c55e;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
-  animation: BookPostingGreenPulse 1.8s infinite;
-}
-
-@keyframes BookPostingGreenPulse {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.5;
-    transform: scale(1.3);
-  }
-}
-
-.BookPosting-dockEditIcon {
-  color: #ff7228;
-  font-size: 14px;
-}
-
-.BookPosting-dockCloseBtn {
-  background: rgba(255, 255, 255, 0.12);
-  border: none;
-  color: #ffffff;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.BookPosting-dockCloseBtn:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.BookPosting-floatingDockBody {
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.BookPosting-dockBookInfo {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.BookPosting-dockBookLabel {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #ff7228;
-}
-
-.BookPosting-dockBookTitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0b192c;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.BookPosting-dockBookAuthor {
-  font-size: 11px;
-  color: #64748b;
-  font-weight: 500;
-}
-
-.BookPosting-dockActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.BookPosting-dockBtn {
-  border: none;
-  outline: none;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: all 0.2s ease;
-}
-
-.BookPosting-dockBtn--back {
-  background: #f1f5f9;
-  color: #334155;
-}
-
-.BookPosting-dockBtn--back:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.BookPosting-dockBtn--cancel {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.BookPosting-dockBtn--cancel:hover {
-  background: #fecaca;
-  color: #b91c1c;
-}
-
-@media (max-width: 480px) {
-  .BookPosting-floatingWidget {
-    right: 14px;
-    bottom: 14px;
-  }
-
-  .BookPosting-floatingDock {
-    width: 280px;
   }
 }

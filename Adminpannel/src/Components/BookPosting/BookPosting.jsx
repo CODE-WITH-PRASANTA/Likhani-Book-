@@ -12,6 +12,7 @@ import {
   FaSearch,
   FaChevronLeft,
   FaChevronRight,
+  FaChevronDown,
   FaTimes,
   FaCheck,
   FaBookOpen,
@@ -40,15 +41,116 @@ const getImageUrl = (imagePath) => {
   );
 };
 
+/* =========================================================
+    PREMIUM CUSTOM DROPDOWN (STYLABLE & MOBILE-SAFE)
+========================================================= */
+const PremiumDropdown = ({
+  id,
+  value,
+  options,
+  placeholder = "Select option",
+  onChange,
+  icon = null,
+  compact = false,
+  ariaLabel,
+}) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
+
+  const normalizedOptions = useMemo(
+    () =>
+      options.map((opt) =>
+        typeof opt === "string" ? { value: opt, label: opt } : opt
+      ),
+    [options]
+  );
+
+  const selectedObj = normalizedOptions.find((opt) => opt.value === value);
+  const displayText = selectedObj ? selectedObj.label : placeholder;
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`BookPosting-dd ${open ? "is-open" : ""} ${
+        compact ? "is-compact" : ""
+      }`}
+    >
+      <button
+        id={id}
+        type="button"
+        className={`BookPosting-ddTrigger ${
+          !selectedObj ? "is-placeholder" : ""
+        }`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel || placeholder}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="BookPosting-ddLeft">
+          {icon && <span className="BookPosting-ddIcon">{icon}</span>}
+          <span className="BookPosting-ddValue">{displayText}</span>
+        </span>
+        <FaChevronDown className="BookPosting-ddChevron" />
+      </button>
+
+      {open && (
+        <ul className="BookPosting-ddMenu" role="listbox" aria-labelledby={id}>
+          {normalizedOptions.length > 0 ? (
+            normalizedOptions.map((opt) => {
+              const isSelected = value === opt.value;
+              return (
+                <li
+                  key={String(opt.value)}
+                  role="option"
+                  aria-selected={isSelected}
+                >
+                  <button
+                    type="button"
+                    className={`BookPosting-ddOption ${
+                      isSelected ? "is-selected" : ""
+                    }`}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && <FaCheck className="BookPosting-ddCheck" />}
+                  </button>
+                </li>
+              );
+            })
+          ) : (
+            <li className="BookPosting-ddEmpty">No options available</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const BookPosting = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const editHandledRef = useRef(null);
-
-  /* =========================================================
-      CONSTANTS
-  ========================================================= */
 
   const ITEMS_PER_PAGE = 6;
 
@@ -71,10 +173,6 @@ const BookPosting = () => {
     description: "",
   };
 
-  /* =========================================================
-      STATES
-  ========================================================= */
-
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -89,10 +187,6 @@ const BookPosting = () => {
 
   const [modal, setModal] = useState({ open: false, type: "", book: null });
   const [editingId, setEditingId] = useState(null);
-
-  /* =========================================================
-      API FETCH CATEGORIES & BOOKS
-  ========================================================= */
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -116,7 +210,12 @@ const BookPosting = () => {
           status: b.status === "Published",
           isTopSelling: Boolean(b.isTopSelling),
           isBestSeller: Boolean(b.isBestSeller),
-          images: b.images && b.images.length > 0 ? b.images : b.image ? [b.image] : [],
+          images:
+            b.images && b.images.length > 0
+              ? b.images
+              : b.image
+              ? [b.image]
+              : [],
         }));
         setBooks(fetched);
       }
@@ -132,7 +231,6 @@ const BookPosting = () => {
     fetchBooks();
   }, [fetchCategories, fetchBooks]);
 
-
   const [toast, setToast] = useState({
     show: false,
     message: "",
@@ -146,15 +244,9 @@ const BookPosting = () => {
   const copyTimer = useRef(null);
   const shareInputRef = useRef(null);
 
-  /* =========================================================
-      TOAST
-  ========================================================= */
-
   const showToast = (message, type = "success") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-
     setToast({ show: true, message, type });
-
     toastTimer.current = setTimeout(() => {
       setToast({ show: false, message: "", type: "success" });
     }, 2500);
@@ -167,10 +259,6 @@ const BookPosting = () => {
     };
   }, []);
 
-  /* =========================================================
-      HELPERS
-  ========================================================= */
-
   const formatPrice = (price) =>
     `₹${Number(price || 0).toLocaleString("en-IN")}`;
 
@@ -181,21 +269,24 @@ const BookPosting = () => {
   const getDiscountPercent = (book) =>
     hasOffer(book)
       ? Math.round(
-        ((Number(book.price) - Number(book.offerPrice)) /
-          Number(book.price)) *
-        100
-      )
+          ((Number(book.price) - Number(book.offerPrice)) /
+            Number(book.price)) *
+            100
+        )
       : 0;
 
   const getFinalPrice = (book) =>
     hasOffer(book) ? book.offerPrice : book.price;
 
-  // Live price-after-discount preview shown under the discount % field
   const offerPreview = useMemo(() => {
     const price = Number(formData.price);
     const pct = Number(discountPercent);
 
-    if (discountPercent === "" || discountPercent === null || discountPercent === undefined) {
+    if (
+      discountPercent === "" ||
+      discountPercent === null ||
+      discountPercent === undefined
+    ) {
       return null;
     }
 
@@ -218,10 +309,6 @@ const BookPosting = () => {
       text: `Price after discount: ${formatPrice(finalOffer)} (Save ${formatPrice(saved)})`,
     };
   }, [formData.price, discountPercent]);
-
-  /* =========================================================
-      FORM INPUT
-  ========================================================= */
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -281,12 +368,6 @@ const BookPosting = () => {
     }
   };
 
-  /* =========================================================
-      IMAGE UPLOAD
-      Images are stored as data URLs so they keep working after
-      the form is reset (blob URLs would be revoked).
-  ========================================================= */
-
   const readFileAsDataURL = (file) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -338,10 +419,6 @@ const BookPosting = () => {
     setSelectedImages((prev) => prev.filter((item) => item.id !== id));
   };
 
-  /* =========================================================
-      RESET FORM
-  ========================================================= */
-
   const resetForm = () => {
     setFormData(emptyForm);
     setDiscountPercent("");
@@ -352,10 +429,6 @@ const BookPosting = () => {
       navigate("/book-posting", { replace: true });
     }
   };
-
-  /* =========================================================
-      ADD / UPDATE BOOK
-  ========================================================= */
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -400,18 +473,32 @@ const BookPosting = () => {
       } else {
         payload.append("offerPrice", "");
       }
-      payload.append("discountPercent", discountPercent !== "" ? String(Number(discountPercent)) : "0");
+      payload.append(
+        "discountPercent",
+        discountPercent !== "" ? String(Number(discountPercent)) : "0"
+      );
       payload.append("stock", String(Number(formData.stock)));
       payload.append("status", formData.status ? "Published" : "Draft");
       payload.append("featured", String(Boolean(formData.featured)));
       payload.append("isTopSelling", String(Boolean(formData.isTopSelling)));
       payload.append("isBestSeller", String(Boolean(formData.isBestSeller)));
-      payload.append("publisher", formData.publisher ? formData.publisher.trim() : "");
-      payload.append("pages", formData.pages !== "" ? String(Number(formData.pages)) : "0");
-      payload.append("language", formData.language ? formData.language.trim() : "English");
+      payload.append(
+        "publisher",
+        formData.publisher ? formData.publisher.trim() : ""
+      );
+      payload.append(
+        "pages",
+        formData.pages !== "" ? String(Number(formData.pages)) : "0"
+      );
+      payload.append(
+        "language",
+        formData.language ? formData.language.trim() : "English"
+      );
       payload.append(
         "year",
-        formData.year !== "" ? String(Number(formData.year)) : String(new Date().getFullYear())
+        formData.year !== ""
+          ? String(Number(formData.year))
+          : String(new Date().getFullYear())
       );
       payload.append("description", formData.description || "");
 
@@ -443,10 +530,6 @@ const BookPosting = () => {
     }
   };
 
-  /* =========================================================
-      EDIT
-  ========================================================= */
-
   const handleEdit = useCallback((book) => {
     if (!book) return;
     const bId = book.id || book._id;
@@ -455,7 +538,9 @@ const BookPosting = () => {
     const initPrice = Number(book.price);
     const initOffer = Number(book.offerPrice);
     if (initPrice > 0 && initOffer > 0 && initOffer < initPrice) {
-      setDiscountPercent(String(Math.round(((initPrice - initOffer) / initPrice) * 100)));
+      setDiscountPercent(
+        String(Math.round(((initPrice - initOffer) / initPrice) * 100))
+      );
     } else {
       setDiscountPercent("");
     }
@@ -465,17 +550,26 @@ const BookPosting = () => {
       isbn: book.isbn || "",
       author: book.author || "",
       category: book.category || "",
-      price: book.price !== undefined && book.price !== null ? book.price : "",
-      offerPrice: book.offerPrice !== undefined && book.offerPrice !== null ? book.offerPrice : "",
-      stock: book.stock !== undefined && book.stock !== null ? book.stock : "",
+      price:
+        book.price !== undefined && book.price !== null ? book.price : "",
+      offerPrice:
+        book.offerPrice !== undefined && book.offerPrice !== null
+          ? book.offerPrice
+          : "",
+      stock:
+        book.stock !== undefined && book.stock !== null ? book.stock : "",
       status: book.status === true || book.status === "Published",
       featured: Boolean(book.featured),
       isTopSelling: Boolean(book.isTopSelling),
       isBestSeller: Boolean(book.isBestSeller),
       publisher: book.publisher || "",
-      pages: book.pages !== undefined && book.pages !== null ? book.pages : "",
+      pages:
+        book.pages !== undefined && book.pages !== null ? book.pages : "",
       language: book.language || "English",
-      year: book.year !== undefined && book.year !== null ? book.year : new Date().getFullYear(),
+      year:
+        book.year !== undefined && book.year !== null
+          ? book.year
+          : new Date().getFullYear(),
       description: book.description || "",
     });
 
@@ -483,8 +577,8 @@ const BookPosting = () => {
       book.images && book.images.length > 0
         ? book.images
         : book.image
-          ? [book.image]
-          : [];
+        ? [book.image]
+        : [];
 
     setSelectedImages(
       bookImages.map((src, index) => ({
@@ -496,10 +590,6 @@ const BookPosting = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     showToast(`Loaded "${book.title || "Book"}" for editing`);
   }, []);
-
-  /* =========================================================
-      AUTO LOAD EDIT BOOK FROM NAVIGATION OR QUERY PARAM
-  ========================================================= */
 
   useEffect(() => {
     const editQueryId = searchParams.get("edit") || searchParams.get("id");
@@ -527,7 +617,6 @@ const BookPosting = () => {
       return;
     }
 
-    // Direct fetch by ID from API
     API.get(`/book-posting/${targetId}`)
       .then((res) => {
         if (res.data?.success && res.data.data) {
@@ -549,10 +638,6 @@ const BookPosting = () => {
       });
   }, [location.state, searchParams, books, handleEdit]);
 
-  /* =========================================================
-      DELETE
-  ========================================================= */
-
   const confirmDelete = async () => {
     if (!modal.book) return;
     const deletedId = modal.book.id || modal.book._id;
@@ -569,10 +654,6 @@ const BookPosting = () => {
       showToast("Failed to delete book", "error");
     }
   };
-
-  /* =========================================================
-      TOGGLES
-  ========================================================= */
 
   const toggleStatus = async (id) => {
     try {
@@ -620,7 +701,12 @@ const BookPosting = () => {
 
   const handleBulkDelete = async () => {
     if (!selectedBooks.length) return;
-    if (!window.confirm(`Are you sure you want to delete ${selectedBooks.length} book posting(s)?`)) return;
+    if (
+      !window.confirm(
+        `Are you sure you want to delete ${selectedBooks.length} book posting(s)?`
+      )
+    )
+      return;
     try {
       await API.post("/book-posting/bulk-delete", { ids: selectedBooks });
       setSelectedBooks([]);
@@ -631,10 +717,6 @@ const BookPosting = () => {
       showToast("Failed to delete selected books", "error");
     }
   };
-
-  /* =========================================================
-      SEARCH / FILTER
-  ========================================================= */
 
   const filteredBooks = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -652,10 +734,6 @@ const BookPosting = () => {
     });
   }, [books, searchTerm, categoryFilter]);
 
-  /* =========================================================
-      PAGINATION
-  ========================================================= */
-
   const totalPages = Math.max(
     1,
     Math.ceil(filteredBooks.length / ITEMS_PER_PAGE)
@@ -668,18 +746,12 @@ const BookPosting = () => {
   }, [currentPage, totalPages]);
 
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-
   const currentBooks = filteredBooks.slice(
     startIndex,
     startIndex + ITEMS_PER_PAGE
   );
 
-  /* =========================================================
-      SELECT ALL
-  ========================================================= */
-
   const currentPageIds = currentBooks.map((book) => book.id);
-
   const allCurrentSelected =
     currentPageIds.length > 0 &&
     currentPageIds.every((id) => selectedBooks.includes(id));
@@ -700,10 +772,6 @@ const BookPosting = () => {
     );
   };
 
-  /* =========================================================
-      MODAL
-  ========================================================= */
-
   const openModal = (type, book = null) => {
     setModal({ open: true, type, book });
   };
@@ -715,34 +783,19 @@ const BookPosting = () => {
 
   useEffect(() => {
     if (!modal.open) return undefined;
-
     const onKeyDown = (e) => {
       if (e.key === "Escape") closeModal();
     };
-
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modal.open]);
 
-  /* =========================================================
-      SHARE
-  ========================================================= */
-
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-
   const publishedCount = books.filter((book) => book.status).length;
-
   const shareTitle = "BookPosting – Book Collection";
-
   const shareText = `Explore our book collection on BookPosting: ${publishedCount} books available, including Odia and Hindi literature.`;
-
   const canNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
-
-  const handleShareClick = () => {
-    setLinkCopied(false);
-    openModal("share");
-  };
 
   const handleNativeShare = async () => {
     try {
@@ -752,7 +805,6 @@ const BookPosting = () => {
         url: shareUrl,
       });
     } catch (error) {
-      // The user closing the share sheet is not an error
       if (error && error.name !== "AbortError") {
         showToast("Could not open the share sheet", "error");
       }
@@ -761,7 +813,6 @@ const BookPosting = () => {
 
   const handleCopyLink = async () => {
     let copied = false;
-
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(shareUrl);
@@ -788,7 +839,6 @@ const BookPosting = () => {
     if (copied) {
       setLinkCopied(true);
       showToast("Link copied to clipboard");
-
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setLinkCopied(false), 2200);
     } else {
@@ -844,17 +894,12 @@ const BookPosting = () => {
       window.location.href = target.url;
       return;
     }
-
     window.open(target.url, "_blank", "noopener,noreferrer");
   };
 
   const shareThumbs = books
     .filter((book) => book.status && book.images?.[0])
     .slice(0, 3);
-
-  /* =========================================================
-      EXPORT CSV
-  ========================================================= */
 
   const exportCSV = () => {
     if (!books.length) {
@@ -908,19 +953,46 @@ const BookPosting = () => {
     const link = document.createElement("a");
     link.href = url;
     link.download = "bookposting-books-list.csv";
-
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
     URL.revokeObjectURL(url);
 
     showToast("Books exported successfully");
   };
 
-  /* =========================================================
-      RENDER
-  ========================================================= */
+  const formCategoryOptions = useMemo(() => {
+    const base = [...categories];
+    if (formData.category && !base.includes(formData.category)) {
+      base.push(formData.category);
+    }
+    return base;
+  }, [categories, formData.category]);
+
+  const filterCategoryOptions = useMemo(
+    () => ["All Categories", ...categories],
+    [categories]
+  );
+
+  const statusOptions = [
+    { value: "published", label: "Published" },
+    { value: "unpublished", label: "Unpublished" },
+  ];
+
+  const yesNoOptions = [
+    { value: "no", label: "No" },
+    { value: "yes", label: "Yes" },
+  ];
+
+  const topSellingOptions = [
+    { value: "no", label: "No" },
+    { value: "yes", label: "Yes (Show Top Seller badge)" },
+  ];
+
+  const bestSellerOptions = [
+    { value: "no", label: "No" },
+    { value: "yes", label: "Yes (Show Best Seller badge)" },
+  ];
 
   return (
     <div className="BookPosting">
@@ -957,19 +1029,12 @@ const BookPosting = () => {
             <h2>{editingId ? "Edit Book Details" : "Add New Book"}</h2>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <div className="BookPosting-cardHeaderActions">
             {editingId && (
               <button
                 type="button"
-                className="BookPosting-clearButton"
+                className="BookPosting-clearButton BookPosting-backButton"
                 onClick={() => navigate("/books")}
-                style={{
-                  background: "#f1f5f9",
-                  color: "#334155",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
               >
                 <FaArrowLeft />
                 Back to Books
@@ -1017,27 +1082,19 @@ const BookPosting = () => {
             </div>
 
             <div className="BookPosting-field">
-              <label>
+              <label htmlFor="book-category">
                 Category <span>*</span>
               </label>
 
-              <div className="BookPosting-selectWrapper">
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleInputChange}
-                  className={!formData.category ? "BookPosting-placeholder" : ""}
-                >
-                  <option value="" disabled>
-                    Select category
-                  </option>
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <PremiumDropdown
+                id="book-category"
+                value={formData.category}
+                options={formCategoryOptions}
+                placeholder="Select category"
+                onChange={(val) =>
+                  setFormData((prev) => ({ ...prev, category: val }))
+                }
+              />
             </div>
 
             <div className="BookPosting-field">
@@ -1076,12 +1133,13 @@ const BookPosting = () => {
               </div>
 
               <small
-                className={`BookPosting-hint ${offerPreview
+                className={`BookPosting-hint ${
+                  offerPreview
                     ? offerPreview.valid
                       ? "BookPosting-hintSuccess"
                       : "BookPosting-hintError"
                     : ""
-                  }`}
+                }`}
               >
                 {offerPreview
                   ? offerPreview.text
@@ -1109,83 +1167,67 @@ const BookPosting = () => {
             </div>
 
             <div className="BookPosting-field">
-              <label>Status</label>
+              <label htmlFor="book-status">Status</label>
 
-              <div className="BookPosting-selectWrapper">
-                <select
-                  name="status"
-                  value={formData.status ? "published" : "unpublished"}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      status: e.target.value === "published",
-                    }))
-                  }
-                >
-                  <option value="published">Published</option>
-                  <option value="unpublished">Unpublished</option>
-                </select>
-              </div>
+              <PremiumDropdown
+                id="book-status"
+                value={formData.status ? "published" : "unpublished"}
+                options={statusOptions}
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    status: val === "published",
+                  }))
+                }
+              />
             </div>
 
             <div className="BookPosting-field">
-              <label>Featured Book</label>
+              <label htmlFor="book-featured">Featured Book</label>
 
-              <div className="BookPosting-selectWrapper">
-                <select
-                  name="featured"
-                  value={formData.featured ? "yes" : "no"}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      featured: e.target.value === "yes",
-                    }))
-                  }
-                >
-                  <option value="no">No</option>
-                  <option value="yes">Yes</option>
-                </select>
-              </div>
+              <PremiumDropdown
+                id="book-featured"
+                value={formData.featured ? "yes" : "no"}
+                options={yesNoOptions}
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    featured: val === "yes",
+                  }))
+                }
+              />
             </div>
 
             <div className="BookPosting-field">
-              <label>Top Selling Book</label>
+              <label htmlFor="book-top-selling">Top Selling Book</label>
 
-              <div className="BookPosting-selectWrapper">
-                <select
-                  name="isTopSelling"
-                  value={formData.isTopSelling ? "yes" : "no"}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      isTopSelling: e.target.value === "yes",
-                    }))
-                  }
-                >
-                  <option value="no">No</option>
-                  <option value="yes">Yes (Show Top Seller badge)</option>
-                </select>
-              </div>
+              <PremiumDropdown
+                id="book-top-selling"
+                value={formData.isTopSelling ? "yes" : "no"}
+                options={topSellingOptions}
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    isTopSelling: val === "yes",
+                  }))
+                }
+              />
             </div>
 
             <div className="BookPosting-field">
-              <label>Best Seller Book</label>
+              <label htmlFor="book-best-seller">Best Seller Book</label>
 
-              <div className="BookPosting-selectWrapper">
-                <select
-                  name="isBestSeller"
-                  value={formData.isBestSeller ? "yes" : "no"}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      isBestSeller: e.target.value === "yes",
-                    }))
-                  }
-                >
-                  <option value="no">No</option>
-                  <option value="yes">Yes (Show Best Seller badge)</option>
-                </select>
-              </div>
+              <PremiumDropdown
+                id="book-best-seller"
+                value={formData.isBestSeller ? "yes" : "no"}
+                options={bestSellerOptions}
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    isBestSeller: val === "yes",
+                  }))
+                }
+              />
             </div>
           </div>
 
@@ -1193,7 +1235,6 @@ const BookPosting = () => {
           <div className="BookPosting-formGrid">
             <div className="BookPosting-field">
               <label>ISBN</label>
-
               <input
                 type="text"
                 name="isbn"
@@ -1205,7 +1246,6 @@ const BookPosting = () => {
 
             <div className="BookPosting-field">
               <label>Publisher</label>
-
               <input
                 type="text"
                 name="publisher"
@@ -1217,7 +1257,6 @@ const BookPosting = () => {
 
             <div className="BookPosting-field">
               <label>Pages</label>
-
               <input
                 type="number"
                 min="0"
@@ -1230,7 +1269,6 @@ const BookPosting = () => {
 
             <div className="BookPosting-field">
               <label>Language</label>
-
               <input
                 type="text"
                 name="language"
@@ -1242,7 +1280,6 @@ const BookPosting = () => {
 
             <div className="BookPosting-field">
               <label>Year</label>
-
               <input
                 type="number"
                 name="year"
@@ -1258,7 +1295,6 @@ const BookPosting = () => {
             <div className="BookPosting-descriptionSection">
               <div className="BookPosting-labelRow">
                 <label>Description</label>
-
                 <span className="BookPosting-descriptionHint">
                   Rich text editor
                 </span>
@@ -1312,7 +1348,6 @@ const BookPosting = () => {
             <div className="BookPosting-imageSection">
               <div className="BookPosting-labelRow">
                 <label>Book Images</label>
-
                 <span className="BookPosting-imageHint">
                   JPG, PNG, WebP • Max 5MB
                 </span>
@@ -1334,16 +1369,13 @@ const BookPosting = () => {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <FaImage />
-
                   <strong>Click to upload images</strong>
-
                   <span>Multiple images allowed</span>
                 </button>
 
                 {selectedImages.map((image) => (
                   <div className="BookPosting-imagePreview" key={image.id}>
                     <img src={getImageUrl(image.preview)} alt="Book preview" />
-
                     <button
                       type="button"
                       onClick={() => removeSelectedImage(image.id)}
@@ -1366,11 +1398,9 @@ const BookPosting = () => {
             </div>
           </div>
 
-          {/* FORM ACTIONS */}
           <div className="BookPosting-formActions">
             <button type="submit" className="BookPosting-submitButton">
               <FaUpload />
-
               {editingId ? "Update Book" : "Add Book"}
             </button>
           </div>
@@ -1390,7 +1420,6 @@ const BookPosting = () => {
                 Books List
                 <small>({filteredBooks.length})</small>
               </h2>
-
               <p>Manage your books and publishing status</p>
             </div>
           </div>
@@ -1398,7 +1427,6 @@ const BookPosting = () => {
           <div className="BookPosting-listTools">
             <div className="BookPosting-searchBox">
               <FaSearch />
-
               <input
                 type="text"
                 value={searchTerm}
@@ -1410,25 +1438,19 @@ const BookPosting = () => {
               />
             </div>
 
-            <div className="BookPosting-filterBox">
-              <FaFilter />
-
-              <select
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option>All Categories</option>
-
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <PremiumDropdown
+              id="book-filter-category"
+              value={categoryFilter}
+              options={filterCategoryOptions}
+              placeholder="All Categories"
+              icon={<FaFilter />}
+              compact
+              ariaLabel="Filter books by category"
+              onChange={(val) => {
+                setCategoryFilter(val);
+                setCurrentPage(1);
+              }}
+            />
 
             <button
               type="button"
@@ -1441,39 +1463,29 @@ const BookPosting = () => {
           </div>
         </div>
 
-        {/* SELECTED BAR */}
         {selectedBooks.length > 0 && (
           <div className="BookPosting-selectionBar">
             <div>
               <FaCheck />
-              {selectedBooks.length} book
-              {selectedBooks.length > 1 ? "s" : ""} selected
+              {selectedBooks.length} book{selectedBooks.length > 1 ? "s" : ""}{" "}
+              selected
             </div>
 
-            <button type="button" onClick={() => setSelectedBooks([])}>
-              Clear selection
-            </button>
-            <button
-              type="button"
-              style={{
-                marginLeft: "10px",
-                color: "#ef4444",
-                border: "1px solid #fee2e2",
-                background: "#fef2f2",
-                borderRadius: "6px",
-                padding: "4px 10px",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: "12px",
-              }}
-              onClick={handleBulkDelete}
-            >
-              Delete selected
-            </button>
+            <div className="BookPosting-selectionActions">
+              <button type="button" onClick={() => setSelectedBooks([])}>
+                Clear selection
+              </button>
+              <button
+                type="button"
+                className="BookPosting-bulkDeleteBtn"
+                onClick={handleBulkDelete}
+              >
+                Delete selected
+              </button>
+            </div>
           </div>
         )}
 
-        {/* TABLE */}
         <div className="BookPosting-tableWrapper">
           <table className="BookPosting-table">
             <thead>
@@ -1485,7 +1497,6 @@ const BookPosting = () => {
                     onChange={handleSelectAll}
                   />
                 </th>
-
                 <th>#</th>
                 <th>Image</th>
                 <th>Title</th>
@@ -1518,47 +1529,44 @@ const BookPosting = () => {
                         onChange={() => handleSelectOne(book.id)}
                       />
                     </td>
-
                     <td>
                       <span className="BookPosting-rowNumber">
                         {startIndex + index + 1}
                       </span>
                     </td>
-
                     <td>
                       <div className="BookPosting-tableImage">
                         {book.images?.[0] ? (
-                          <img src={getImageUrl(book.images[0])} alt={book.title} />
+                          <img
+                            src={getImageUrl(book.images[0])}
+                            alt={book.title}
+                          />
                         ) : (
                           <FaImage />
                         )}
                       </div>
                     </td>
-
                     <td>
                       <div className="BookPosting-bookInfo">
                         <strong>{book.title}</strong>
-
                         <span>{book.author || "Unknown Author"}</span>
                       </div>
                     </td>
-
                     <td>
                       <span
-                        className={`BookPosting-categoryBadge ${book.category === "Odia Literature" ||
-                            book.category === "Hindi Literature"
+                        className={`BookPosting-categoryBadge ${
+                          book.category === "Odia Literature" ||
+                          book.category === "Hindi Literature"
                             ? "BookPosting-categoryRegional"
                             : ""
-                          }`}
+                        }`}
                       >
                         {book.category}
                       </span>
                     </td>
-
                     <td>
                       <div className="BookPosting-price">
                         <strong>{formatPrice(getFinalPrice(book))}</strong>
-
                         {hasOffer(book) && (
                           <>
                             <del>{formatPrice(book.price)}</del>
@@ -1569,74 +1577,85 @@ const BookPosting = () => {
                         )}
                       </div>
                     </td>
-
                     <td>
                       <span
-                        className={`BookPosting-stock ${book.stock === 0
+                        className={`BookPosting-stock ${
+                          book.stock === 0
                             ? "BookPosting-outStock"
                             : book.stock <= 5
-                              ? "BookPosting-lowStock"
-                              : ""
-                          }`}
+                            ? "BookPosting-lowStock"
+                            : ""
+                        }`}
                       >
                         {book.stock === 0
                           ? "Out of stock"
                           : book.stock <= 5
-                            ? `${book.stock} left`
-                            : book.stock}
+                          ? `${book.stock} left`
+                          : book.stock}
                       </span>
                     </td>
-
                     <td>
                       <button
                         type="button"
-                        className={`BookPosting-toggle ${book.status ? "BookPosting-toggleActive" : ""
-                          }`}
+                        className={`BookPosting-toggle ${
+                          book.status ? "BookPosting-toggleActive" : ""
+                        }`}
                         onClick={() => toggleStatus(book.id)}
                         aria-label="Toggle status"
                       >
                         <span />
                       </button>
                     </td>
-
                     <td>
                       <button
                         type="button"
-                        className={`BookPosting-toggle ${book.featured ? "BookPosting-toggleFeatured" : ""
-                          }`}
+                        className={`BookPosting-toggle ${
+                          book.featured ? "BookPosting-toggleFeatured" : ""
+                        }`}
                         onClick={() => toggleFeatured(book.id)}
                         aria-label="Toggle featured"
                       >
                         <span />
                       </button>
                     </td>
-
                     <td>
                       <button
                         type="button"
-                        className={`BookPosting-toggle ${book.isTopSelling ? "BookPosting-toggleTopSelling" : ""
-                          }`}
+                        className={`BookPosting-toggle ${
+                          book.isTopSelling
+                            ? "BookPosting-toggleTopSelling"
+                            : ""
+                        }`}
                         onClick={() => toggleTopSelling(book.id)}
-                        title={book.isTopSelling ? "Top Selling (Active) - Click to deactivate" : "Inactive - Click to activate Top Selling"}
+                        title={
+                          book.isTopSelling
+                            ? "Top Selling (Active) - Click to deactivate"
+                            : "Inactive - Click to activate Top Selling"
+                        }
                         aria-label="Toggle top selling"
                       >
                         <span />
                       </button>
                     </td>
-
                     <td>
                       <button
                         type="button"
-                        className={`BookPosting-toggle ${book.isBestSeller ? "BookPosting-toggleBestSeller" : ""
-                          }`}
+                        className={`BookPosting-toggle ${
+                          book.isBestSeller
+                            ? "BookPosting-toggleBestSeller"
+                            : ""
+                        }`}
                         onClick={() => toggleBestSeller(book.id)}
-                        title={book.isBestSeller ? "Best Seller (Active) - Click to deactivate" : "Inactive - Click to activate Best Seller"}
+                        title={
+                          book.isBestSeller
+                            ? "Best Seller (Active) - Click to deactivate"
+                            : "Inactive - Click to activate Best Seller"
+                        }
                         aria-label="Toggle best seller"
                       >
                         <span />
                       </button>
                     </td>
-
                     <td>
                       <div className="BookPosting-actions">
                         <button
@@ -1647,7 +1666,6 @@ const BookPosting = () => {
                         >
                           <FaEye />
                         </button>
-
                         <button
                           type="button"
                           className="BookPosting-actionButton BookPosting-editAction"
@@ -1656,7 +1674,6 @@ const BookPosting = () => {
                         >
                           <FaEdit />
                         </button>
-
                         <button
                           type="button"
                           className="BookPosting-actionButton BookPosting-deleteAction"
@@ -1671,10 +1688,16 @@ const BookPosting = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="10" className="BookPosting-emptyState">
+                  <td colSpan="12" className="BookPosting-emptyState">
                     <FaBoxOpen />
-                    <strong>No books found</strong>
-                    <span>Try changing your search or category filter.</span>
+                    <strong>
+                      {loading ? "Loading books..." : "No books found"}
+                    </strong>
+                    <span>
+                      {loading
+                        ? "Please wait while we fetch your catalog."
+                        : "Try changing your search or category filter."}
+                    </span>
                   </td>
                 </tr>
               )}
@@ -1682,7 +1705,6 @@ const BookPosting = () => {
           </table>
         </div>
 
-        {/* PAGINATION */}
         <div className="BookPosting-pagination">
           <div className="BookPosting-paginationInfo">
             Showing{" "}
@@ -1708,7 +1730,9 @@ const BookPosting = () => {
                 <button
                   key={page}
                   type="button"
-                  className={currentPage === page ? "BookPosting-pageActive" : ""}
+                  className={
+                    currentPage === page ? "BookPosting-pageActive" : ""
+                  }
                   onClick={() => setCurrentPage(page)}
                 >
                   {page}
@@ -1744,13 +1768,11 @@ const BookPosting = () => {
                 <span className="BookPosting-modalIcon">
                   <FaEye />
                 </span>
-
                 <div>
                   <h3>Book Details</h3>
                   <p>Complete information about this book</p>
                 </div>
               </div>
-
               <button type="button" onClick={closeModal} aria-label="Close">
                 <FaTimes />
               </button>
@@ -1777,9 +1799,7 @@ const BookPosting = () => {
                     <span className="BookPosting-viewCategory">
                       {modal.book.category}
                     </span>
-
                     <h2>{modal.book.title}</h2>
-
                     <p>By {modal.book.author || "Unknown Author"}</p>
                   </div>
 
@@ -1801,39 +1821,32 @@ const BookPosting = () => {
                       )}
                     </strong>
                   </div>
-
                   <div>
                     <span>Stock Available</span>
                     <strong>{modal.book.stock}</strong>
                   </div>
-
                   <div>
                     <span>Status</span>
                     <strong>
                       {modal.book.status ? "Published" : "Unpublished"}
                     </strong>
                   </div>
-
                   <div>
                     <span>Featured</span>
                     <strong>{modal.book.featured ? "Yes" : "No"}</strong>
                   </div>
-
                   <div>
                     <span>Publisher</span>
                     <strong>{modal.book.publisher || "N/A"}</strong>
                   </div>
-
                   <div>
                     <span>Pages</span>
                     <strong>{modal.book.pages || 0}</strong>
                   </div>
-
                   <div>
                     <span>Language</span>
                     <strong>{modal.book.language || "English"}</strong>
                   </div>
-
                   <div>
                     <span>Year</span>
                     <strong>{modal.book.year || "N/A"}</strong>
@@ -1842,7 +1855,6 @@ const BookPosting = () => {
 
                 <div className="BookPosting-viewDescription">
                   <h4>Description</h4>
-
                   <div
                     dangerouslySetInnerHTML={{
                       __html:
@@ -1862,7 +1874,6 @@ const BookPosting = () => {
               >
                 Close
               </button>
-
               <button
                 type="button"
                 className="BookPosting-modalEdit"
@@ -1889,15 +1900,12 @@ const BookPosting = () => {
             <div className="BookPosting-deleteIcon">
               <FaExclamationTriangle />
             </div>
-
             <h3>Delete this book?</h3>
-
             <p>
               Are you sure you want to delete{" "}
               <strong>"{modal.book.title}"</strong>? This action cannot be
               undone.
             </p>
-
             <div className="BookPosting-deleteActions">
               <button
                 type="button"
@@ -1906,7 +1914,6 @@ const BookPosting = () => {
               >
                 Cancel
               </button>
-
               <button
                 type="button"
                 onClick={confirmDelete}
@@ -1932,13 +1939,11 @@ const BookPosting = () => {
                 <span className="BookPosting-modalIcon">
                   <FaShareAlt />
                 </span>
-
                 <div>
                   <h3>Share Book Collection</h3>
                   <p>Invite readers to explore your books</p>
                 </div>
               </div>
-
               <button type="button" onClick={closeModal} aria-label="Close">
                 <FaTimes />
               </button>
@@ -1962,22 +1967,19 @@ const BookPosting = () => {
                     </span>
                   )}
                 </div>
-
                 <div className="BookPosting-shareInfo">
                   <strong>{shareTitle}</strong>
                   <span>
                     {publishedCount} published book
-                    {publishedCount === 1 ? "" : "s"} • Odia & Hindi literature
-                    included
+                    {publishedCount === 1 ? "" : "s"} • Odia &amp; Hindi
+                    literature included
                   </span>
                 </div>
               </div>
 
               <label className="BookPosting-shareLabel">Page link</label>
-
               <div className="BookPosting-shareLink">
                 <FaLink />
-
                 <input
                   ref={shareInputRef}
                   type="text"
@@ -1985,7 +1987,6 @@ const BookPosting = () => {
                   value={shareUrl}
                   onFocus={(e) => e.target.select()}
                 />
-
                 <button
                   type="button"
                   className={linkCopied ? "BookPosting-copied" : ""}
@@ -1997,7 +1998,6 @@ const BookPosting = () => {
               </div>
 
               <label className="BookPosting-shareLabel">Share via</label>
-
               <div className="BookPosting-shareGrid">
                 {shareTargets.map((target) => (
                   <button
@@ -2030,14 +2030,14 @@ const BookPosting = () => {
       {/* TOAST */}
       {toast.show && (
         <div
-          className={`BookPosting-toast ${toast.type === "error" ? "BookPosting-toastError" : ""
-            }`}
+          className={`BookPosting-toast ${
+            toast.type === "error" ? "BookPosting-toastError" : ""
+          }`}
           role="status"
         >
           <div className="BookPosting-toastIcon">
             {toast.type === "error" ? <FaExclamationTriangle /> : <FaCheck />}
           </div>
-
           <span>{toast.message}</span>
         </div>
       )}

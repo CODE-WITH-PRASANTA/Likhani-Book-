@@ -1,77 +1,78 @@
 /* Base Reset */
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
   height: 100%;
 }
 
-/* Container Layout */
+/* Layout */
 .layout-container {
   display: flex;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  background-color: #f8fafc;
-  overflow: hidden;
-  position: relative;
-}
-
-/* Main Workspace Area */
-.layout-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  height: 100vh;
-  height: 100dvh;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Topbar Header Wrapper */
-.layout-main > header,
-.layout-main .topbar {
-  flex-shrink: 0;
-}
-
-/* Dynamic Content Scroll Area */
-.content-area {
-  flex: 1;
-  /* padding: 2rem; */
-  overflow-x: auto;
-  overflow-y: auto;
-  box-sizing: border-box;
   position: relative;
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #f5f7fb;
 }
 
-/* Custom Scrollbar Styles for Content Area */
-.content-area::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.layout-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
 }
 
-.content-area::-webkit-scrollbar-track {
-  background: #f1f5f9;
+/* Fixes the avatar being cut off: padding now stays inside the width */
+.layout-main .topbar {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  max-width: 100%;
+  box-shadow: 0 4px 18px rgba(11, 21, 40, 0.06);
 }
 
-.content-area::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+.content-area {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
-.content-area::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+.content-area > * {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
-/* Cards & Components Styles */
+.content-area img {
+  max-width: 100%;
+}
+
+/* The topbar button replaces the second floating menu button */
+.layout-container .premium-mobile-toggle {
+  display: none;
+}
+
+/* Cards */
 .placeholder-card {
-  background: #ffffff;
-  border-radius: 12px;
   padding: 2.5rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
 .placeholder-card h1 {
@@ -82,36 +83,54 @@ html, body {
 }
 
 .placeholder-card p {
+  margin-bottom: 0;
   color: #7e8299;
   font-size: 1rem;
-  margin-bottom: 0;
 }
 
-/* ==========================================
-   RESPONSIVE DESIGN (TABLETS & MOBILE)
-   ========================================== */
-@media screen and (max-width: 1024px) {
+/* Tablet */
+@media (max-width: 1024px) {
   .content-area {
-    padding: 1.5rem;
+    padding: 12px;
   }
 }
 
-@media screen and (max-width: 768px) {
-  .layout-container {
-    flex-direction: column;
+/* Small tablet: keep the profile compact */
+@media (min-width: 769px) and (max-width: 900px) {
+  .layout-main .user-profile-info {
+    display: none;
   }
+}
 
-  .layout-main {
-    width: 100%;
-  }
-
+/* Mobile */
+@media (max-width: 768px) {
   .content-area {
-    padding: 1rem;
-    padding-top: 60px; /* Leaves room for topbar or mobile trigger button */
+    padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Closed drawer cannot be focused with the keyboard */
+  .layout-container .premium-sidebar {
+    transition: transform 0.3s ease, visibility 0.3s ease;
+  }
+
+  .layout-container .premium-sidebar:not(.mobile-open) {
+    visibility: hidden;
+    box-shadow: none;
+  }
+
+  .layout-container .premium-sidebar-footer {
+    display: none;
+  }
+
+  /* Stops iPhones zooming in when a field is tapped */
+  .content-area input,
+  .content-area select,
+  .content-area textarea {
+    font-size: 16px;
   }
 
   .placeholder-card {
-    padding: 1.5rem;
+    padding: 1.25rem;
   }
 
   .placeholder-card h1 {
@@ -120,5 +139,12 @@ html, body {
 
   .placeholder-card p {
     font-size: 0.9rem;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 340px) {
+  .layout-main .topbar-brand-mobile > span:last-child {
+    display: none;
   }
 }

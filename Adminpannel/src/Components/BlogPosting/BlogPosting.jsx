@@ -10,13 +10,14 @@ import {
   FiUploadCloud,
   FiChevronLeft,
   FiChevronRight,
+  FiChevronDown,
+  FiCheck,
   FiUser,
   FiMessageSquare,
   FiRotateCcw,
   FiCheckCircle,
   FiFileText,
   FiTag,
-  FiZap,
   FiX,
   FiLayers,
   FiGlobe
@@ -41,6 +42,87 @@ const SUGGESTED_TAGS = [
   'Novel',
   'Study Tips'
 ];
+
+/* =========================================================
+    PREMIUM CUSTOM DROPDOWN (STYLABLE & MOBILE-SAFE)
+========================================================= */
+const PremiumDropdown = ({
+  id,
+  value,
+  options,
+  placeholder = 'Select option',
+  onChange,
+  compact = false,
+  ariaLabel
+}) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  const selectedLabel = value || placeholder;
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`BlogPosting-dd ${open ? 'is-open' : ''} ${compact ? 'is-compact' : ''}`}
+    >
+      <button
+        id={id}
+        type="button"
+        className={`BlogPosting-ddTrigger ${!value ? 'is-placeholder' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel || placeholder}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="BlogPosting-ddValue">{selectedLabel}</span>
+        <FiChevronDown className="BlogPosting-ddChevron" />
+      </button>
+
+      {open && (
+        <ul className="BlogPosting-ddMenu" role="listbox" aria-labelledby={id}>
+          {options.map((opt) => {
+            const optValue = typeof opt === 'string' ? opt : opt.value;
+            const optLabel = typeof opt === 'string' ? opt : opt.label;
+            const isSelected = value === optValue;
+
+            return (
+              <li key={optValue} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  className={`BlogPosting-ddOption ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    onChange(optValue);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{optLabel}</span>
+                  {isSelected && <FiCheck className="BlogPosting-ddCheck" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const BlogPosting = () => {
   const [searchParams] = useSearchParams();
@@ -157,17 +239,11 @@ const BlogPosting = () => {
     const { name, value } = e.target;
     setFormData((prev) => {
       const updated = { ...prev, [name]: value };
-      // Auto-generate slug when post title is typed
       if (name === 'title') {
         updated.slug = slugify(value);
       }
       return updated;
     });
-  };
-
-  const handleGenerateSlug = () => {
-    if (!formData.title) return;
-    setFormData((prev) => ({ ...prev, slug: slugify(prev.title) }));
   };
 
   const handleEditorChange = (content) => {
@@ -239,7 +315,7 @@ const BlogPosting = () => {
     }
   };
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setFormData({
       title: '',
       slug: '',
@@ -262,7 +338,7 @@ const BlogPosting = () => {
     if (editIdParam) {
       navigate('/blogs/create', { replace: true, state: {} });
     }
-  };
+  }, [editIdParam, navigate]);
 
   const handleEdit = useCallback((blog) => {
     if (!blog) return;
@@ -291,13 +367,11 @@ const BlogPosting = () => {
     }
   }, []);
 
-
-  // Auto-load blog if directed via ?edit=ID or navigation state
   useEffect(() => {
-    const targetId = editIdParam || location.state?.editBlog?.id || location.state?.editBlog?._id;
+    const targetId =
+      editIdParam || location.state?.editBlog?.id || location.state?.editBlog?._id;
     if (!targetId) return;
 
-    // 1. Initial responsive fill if passed via state
     if (location.state?.editBlog) {
       handleEdit(location.state.editBlog);
     } else if (blogs.length > 0) {
@@ -309,7 +383,6 @@ const BlogPosting = () => {
       }
     }
 
-    // 2. ALWAYS fetch fresh, complete blog document with all SEO & Meta fields directly from API
     let isMounted = true;
     API.get(`/blogs/${targetId}`)
       .then((res) => {
@@ -342,7 +415,7 @@ const BlogPosting = () => {
     return () => {
       isMounted = false;
     };
-  }, [editIdParam, location.state, handleEdit]);
+  }, [editIdParam, location.state, handleEdit, blogs]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -400,7 +473,11 @@ const BlogPosting = () => {
   };
 
   const handleBulkDelete = async () => {
-    if (window.confirm(`Are you sure you want to delete ${selectedIds.length} selected blog post(s)?`)) {
+    if (
+      window.confirm(
+        `Are you sure you want to delete ${selectedIds.length} selected blog post(s)?`
+      )
+    ) {
       try {
         await API.post('/blogs/bulk-delete', { ids: selectedIds });
         if (selectedIds.includes(editingId)) handleReset();
@@ -415,8 +492,12 @@ const BlogPosting = () => {
 
   const filteredBlogs = useMemo(() => {
     return blogs.filter((blog) => {
-      const titleMatch = (blog.title || '').toLowerCase().includes(searchQuery.toLowerCase());
-      const catMatch = (blog.category || '').toLowerCase().includes(searchQuery.toLowerCase());
+      const titleMatch = (blog.title || '')
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      const catMatch = (blog.category || '')
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
       const matchesSearch = titleMatch || catMatch;
 
       const matchesCategory =
@@ -466,6 +547,19 @@ const BlogPosting = () => {
       trash: blogs.filter((b) => b.status === 'Trash').length
     };
   }, [blogs]);
+
+  const formCategoryOptions = useMemo(() => {
+    const base = [...categories];
+    if (formData.category && !base.includes(formData.category)) {
+      base.push(formData.category);
+    }
+    return base;
+  }, [categories, formData.category]);
+
+  const filterCategoryOptions = useMemo(
+    () => ['All Categories', ...categories],
+    [categories]
+  );
 
   const getCategoryClass = (category) => {
     switch (category) {
@@ -539,9 +633,8 @@ const BlogPosting = () => {
           {/* Form */}
           <form onSubmit={handleSubmit} className="BlogPosting-form">
             <div className="BlogPosting-studioLayout">
-              {/* Left Column: Primary Content (Title, Slug, Excerpt, Rich Editor) */}
+              {/* Left Column: Primary Content */}
               <div className="BlogPosting-mainColumn">
-                {/* Title */}
                 <div className="BlogPosting-field">
                   <div className="BlogPosting-fieldHeader">
                     <label htmlFor="blog-title">
@@ -563,14 +656,13 @@ const BlogPosting = () => {
                   />
                 </div>
 
-                {/* Slug with Auto-generate indicator */}
                 <div className="BlogPosting-field">
                   <div className="BlogPosting-fieldHeader">
                     <label htmlFor="blog-slug">
                       Permalink / Slug <span>*</span>
                     </label>
                     <span className="BlogPosting-autoSlugBadge">
-                      ⚡ Auto-generated from title
+                      Auto-generated from title
                     </span>
                   </div>
                   <div className="BlogPosting-slugInputGroup">
@@ -586,7 +678,6 @@ const BlogPosting = () => {
                   </div>
                 </div>
 
-                {/* Short Description */}
                 <div className="BlogPosting-field">
                   <div className="BlogPosting-fieldHeader">
                     <label htmlFor="blog-shortDescription">
@@ -611,7 +702,6 @@ const BlogPosting = () => {
                   />
                 </div>
 
-                {/* Full Article Content (TinyMCE Rich Text Editor) */}
                 <div className="BlogPosting-field BlogPosting-field--editor">
                   <div className="BlogPosting-fieldHeader">
                     <label>
@@ -630,14 +720,27 @@ const BlogPosting = () => {
                         height: 380,
                         menubar: true,
                         plugins: [
-                          'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
-                          'preview', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-                          'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
+                          'advlist',
+                          'autolink',
+                          'lists',
+                          'link',
+                          'image',
+                          'charmap',
+                          'preview',
+                          'searchreplace',
+                          'visualblocks',
+                          'code',
+                          'fullscreen',
+                          'insertdatetime',
+                          'media',
+                          'table',
+                          'help',
+                          'wordcount'
                         ],
                         toolbar:
                           'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table | blockquote code fullscreen | removeformat',
                         content_style:
-                          'body { font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b; padding: 12px; }'
+                          'body { font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; font-size: 14px; line-height: 1.65; color: #1e293b; padding: 12px; }'
                       }}
                     />
                   </div>
@@ -650,14 +753,18 @@ const BlogPosting = () => {
                       <FiGlobe />
                     </div>
                     <div>
-                      <h3 className="BlogPosting-seoTitle">SEO & Meta Information</h3>
+                      <div className="BlogPosting-seoTitleRow">
+                        <h3 className="BlogPosting-seoTitle">SEO &amp; Meta Information</h3>
+                        <span className="BlogPosting-seoBadge">Search Ready</span>
+                      </div>
+                      <p className="BlogPosting-seoSubtitle">
+                        Optimize titles, descriptions, and keywords for search engines.
+                      </p>
                     </div>
                   </div>
 
                   <div className="BlogPosting-seoFields">
-                    {/* Page Title & Meta Title in 2-column grid */}
                     <div className="BlogPosting-seoRow">
-                      {/* Page Title */}
                       <div className="BlogPosting-field">
                         <div className="BlogPosting-fieldHeader">
                           <label htmlFor="blog-pageTitle">Page Title</label>
@@ -673,7 +780,6 @@ const BlogPosting = () => {
                         />
                       </div>
 
-                      {/* Meta Title */}
                       <div className="BlogPosting-field">
                         <div className="BlogPosting-fieldHeader">
                           <label htmlFor="blog-metaTitle">Meta Title</label>
@@ -690,7 +796,6 @@ const BlogPosting = () => {
                       </div>
                     </div>
 
-                    {/* Meta Description */}
                     <div className="BlogPosting-field">
                       <div className="BlogPosting-fieldHeader">
                         <label htmlFor="blog-metaDescription">Meta Description</label>
@@ -706,7 +811,6 @@ const BlogPosting = () => {
                       />
                     </div>
 
-                    {/* Meta Keywords */}
                     <div className="BlogPosting-field">
                       <div className="BlogPosting-fieldHeader">
                         <label htmlFor="blog-metaKeywords">Meta Keywords</label>
@@ -727,13 +831,11 @@ const BlogPosting = () => {
 
               {/* Right Column: Publishing Sidebar Settings */}
               <div className="BlogPosting-sidebarColumn">
-                {/* Publishing Controls Card */}
                 <div className="BlogPosting-widgetCard">
                   <h3 className="BlogPosting-widgetTitle">
                     <FiCheckCircle /> Publishing Settings
                   </h3>
 
-                  {/* Status Radio Pills */}
                   <div className="BlogPosting-statusSelector">
                     <label
                       className={`BlogPosting-statusPill ${
@@ -774,7 +876,6 @@ const BlogPosting = () => {
                     </label>
                   </div>
 
-                  {/* Author Name */}
                   <div className="BlogPosting-widgetField">
                     <label htmlFor="blog-author">
                       Author Name <span>*</span>
@@ -793,7 +894,6 @@ const BlogPosting = () => {
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
                   <div className="BlogPosting-widgetActions">
                     <button
                       type="submit"
@@ -836,7 +936,9 @@ const BlogPosting = () => {
                   </div>
 
                   <div
-                    className={`BlogPosting-dropzone ${formData.imagePreview ? 'has-preview' : ''}`}
+                    className={`BlogPosting-dropzone ${
+                      formData.imagePreview ? 'has-preview' : ''
+                    }`}
                     onClick={() => fileInputRef.current && fileInputRef.current.click()}
                   >
                     <input
@@ -863,9 +965,11 @@ const BlogPosting = () => {
                           <FiUploadCloud className="BlogPosting-uploadIcon" />
                         </div>
                         <p className="BlogPosting-uploadText">
-                          <strong>Click to upload</strong> or drag & drop
+                          <strong>Click to upload</strong> or drag &amp; drop
                         </p>
-                        <p className="BlogPosting-uploadSubtext">JPG, PNG, WebP (Max 5MB)</p>
+                        <p className="BlogPosting-uploadSubtext">
+                          JPG, PNG, WebP (Max 5MB)
+                        </p>
                       </div>
                     )}
                   </div>
@@ -874,35 +978,24 @@ const BlogPosting = () => {
                 {/* Category & Tags Card */}
                 <div className="BlogPosting-widgetCard">
                   <h3 className="BlogPosting-widgetTitle">
-                    <FiTag /> Category & Tags
+                    <FiTag /> Category &amp; Tags
                   </h3>
 
-                  {/* Category Selection */}
                   <div className="BlogPosting-widgetField">
                     <label htmlFor="blog-category">
                       Category <span>*</span>
                     </label>
-                    <select
+                    <PremiumDropdown
                       id="blog-category"
-                      name="category"
                       value={formData.category}
-                      onChange={handleInputChange}
-                      required
-                      className="BlogPosting-selectCategory"
-                    >
-                      <option value="" disabled>Select category</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                      {formData.category && !categories.includes(formData.category) && (
-                        <option value={formData.category}>{formData.category}</option>
-                      )}
-                    </select>
+                      options={formCategoryOptions}
+                      placeholder="Select category"
+                      onChange={(val) =>
+                        setFormData((prev) => ({ ...prev, category: val }))
+                      }
+                    />
                   </div>
 
-                  {/* Tags Manager */}
                   <div className="BlogPosting-widgetField">
                     <label>Article Tags</label>
                     <div className="BlogPosting-tagInputGroup">
@@ -922,7 +1015,6 @@ const BlogPosting = () => {
                       </button>
                     </div>
 
-                    {/* Tag Chips */}
                     <div className="BlogPosting-tagChipsContainer">
                       {formData.tags && formData.tags.length > 0 ? (
                         formData.tags.map((tag) => (
@@ -945,7 +1037,6 @@ const BlogPosting = () => {
                       )}
                     </div>
 
-                    {/* Quick Suggested Tags */}
                     <div className="BlogPosting-suggestedTags">
                       <span className="suggested-label">Quick suggestions:</span>
                       <div className="BlogPosting-suggestedTagsList">
@@ -979,7 +1070,6 @@ const BlogPosting = () => {
       {/* FULL DIV: Blog Listing & Management Section Below */}
       <section className="BlogPosting-listSection" id="blog-posting-list-section">
         <div className="BlogPosting-listCard">
-          {/* Section Heading */}
           <div className="BlogPosting-listCardHeader">
             <div>
               <h2 className="BlogPosting-listSectionTitle">
@@ -1001,10 +1091,10 @@ const BlogPosting = () => {
             )}
           </div>
 
-          {/* Tabs and Filter Toolbar */}
           <div className="BlogPosting-toolbarHeader">
             <div className="BlogPosting-tabs">
               <button
+                type="button"
                 className={`BlogPosting-tab ${activeTab === 'All' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab('All');
@@ -1014,6 +1104,7 @@ const BlogPosting = () => {
                 All ({counts.all})
               </button>
               <button
+                type="button"
                 className={`BlogPosting-tab ${activeTab === 'Published' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab('Published');
@@ -1023,6 +1114,7 @@ const BlogPosting = () => {
                 Published ({counts.published})
               </button>
               <button
+                type="button"
                 className={`BlogPosting-tab ${activeTab === 'Drafts' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab('Drafts');
@@ -1032,6 +1124,7 @@ const BlogPosting = () => {
                 Drafts ({counts.drafts})
               </button>
               <button
+                type="button"
                 className={`BlogPosting-tab ${activeTab === 'Trash' ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab('Trash');
@@ -1056,24 +1149,22 @@ const BlogPosting = () => {
                 />
               </div>
 
-              <select
-                className="BlogPosting-categorySelect"
+              <PremiumDropdown
+                id="blog-filter-category"
                 value={selectedCategory}
-                onChange={(e) => {
-                  setSelectedCategory(e.target.value);
+                options={filterCategoryOptions}
+                placeholder="All Categories"
+                compact
+                ariaLabel="Filter blogs by category"
+                onChange={(val) => {
+                  setSelectedCategory(val);
                   setCurrentPage(1);
                 }}
-              >
-                <option value="All Categories">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              />
 
               <div className="BlogPosting-viewToggle">
                 <button
+                  type="button"
                   className={`BlogPosting-toggleBtn ${viewMode === 'grid' ? 'active' : ''}`}
                   onClick={() => setViewMode('grid')}
                   title="Grid View"
@@ -1081,6 +1172,7 @@ const BlogPosting = () => {
                   <FiGrid />
                 </button>
                 <button
+                  type="button"
                   className={`BlogPosting-toggleBtn ${viewMode === 'list' ? 'active' : ''}`}
                   onClick={() => setViewMode('list')}
                   title="List View"
@@ -1091,7 +1183,6 @@ const BlogPosting = () => {
             </div>
           </div>
 
-          {/* Grid View */}
           {loading ? (
             <div className="BlogPosting-emptyState">
               <div className="BlogPosting-spinner" />
@@ -1133,6 +1224,7 @@ const BlogPosting = () => {
                         </span>
                         <div className="BlogPosting-cardActions">
                           <button
+                            type="button"
                             className="BlogPosting-iconBtn edit"
                             onClick={() => handleEdit(blog)}
                             title="Edit this post"
@@ -1140,6 +1232,7 @@ const BlogPosting = () => {
                             <FiEdit />
                           </button>
                           <button
+                            type="button"
                             className="BlogPosting-iconBtn delete"
                             onClick={() => handleDelete(blog.id)}
                             title="Delete this post"
@@ -1159,7 +1252,6 @@ const BlogPosting = () => {
               )}
             </div>
           ) : (
-            /* List View Table */
             <div className="BlogPosting-tableWrapper">
               <table className="BlogPosting-table">
                 <thead>
@@ -1226,6 +1318,7 @@ const BlogPosting = () => {
                         <td>
                           <div className="BlogPosting-cardActions">
                             <button
+                              type="button"
                               className="BlogPosting-iconBtn edit"
                               onClick={() => handleEdit(blog)}
                               title="Edit"
@@ -1233,6 +1326,7 @@ const BlogPosting = () => {
                               <FiEdit />
                             </button>
                             <button
+                              type="button"
                               className="BlogPosting-iconBtn delete"
                               onClick={() => handleDelete(blog.id)}
                               title="Delete"
@@ -1255,17 +1349,17 @@ const BlogPosting = () => {
             </div>
           )}
 
-          {/* Pagination Controls */}
           {filteredBlogs.length > 0 && (
             <div className="BlogPosting-pagination">
               <span className="BlogPosting-paginationInfo">
                 Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
-                {Math.min(currentPage * itemsPerPage, filteredBlogs.length)} of {filteredBlogs.length}{' '}
-                entries
+                {Math.min(currentPage * itemsPerPage, filteredBlogs.length)} of{' '}
+                {filteredBlogs.length} entries
               </span>
 
               <div className="BlogPosting-paginationControls">
                 <button
+                  type="button"
                   className="BlogPosting-pageBtn"
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
@@ -1274,6 +1368,7 @@ const BlogPosting = () => {
                 </button>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                   <button
+                    type="button"
                     key={page}
                     className={`BlogPosting-pageBtn ${currentPage === page ? 'active' : ''}`}
                     onClick={() => setCurrentPage(page)}
@@ -1282,6 +1377,7 @@ const BlogPosting = () => {
                   </button>
                 ))}
                 <button
+                  type="button"
                   className="BlogPosting-pageBtn"
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
