@@ -46,7 +46,7 @@ const BlogCard = () => {
         params.category = categoryQuery.trim()
       }
 
-      const res = await API.get('/blogs', { params })
+      const res = await API.get('/articles', { params })
 
       if (res.data?.success) {
         setBlogs(res.data.data || [])
@@ -60,7 +60,7 @@ const BlogCard = () => {
       }
     } catch (err) {
       console.error('Failed to fetch blogs from backend:', err)
-      setError('Unable to load blog articles from the server. Please try again.')
+      setError('Unable to load articles from the server. Please try again.')
     } finally {
       setIsLoading(false)
     }
@@ -171,7 +171,7 @@ const BlogCard = () => {
               }}
             />
             <p style={{ color: '#64748b', fontSize: '15px', fontWeight: 500 }}>
-              Fetching latest blog articles...
+              Fetching latest articles...
             </p>
             <style>
               {`@keyframes blogCardSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}
@@ -241,7 +241,7 @@ const BlogCard = () => {
               <FaBookOpen />
             </div>
             <h3 style={{ margin: '0 0 8px', color: '#0f172a', fontSize: '18px', fontWeight: 700 }}>
-              {searchQuery || categoryQuery ? 'No Matching Articles' : 'No Blog Posts Found'}
+              {searchQuery || categoryQuery ? 'No Matching Articles' : 'No Articles Found'}
             </h3>
             <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: '14px' }}>
               {searchQuery || categoryQuery
@@ -274,7 +274,7 @@ const BlogCard = () => {
           <div className="BlogCard-grid">
             {blogs.map((item, index) => {
               const fallback = fallbackImages[index % fallbackImages.length]
-              const postImage = getImageUrl(item.image, index)
+              const postImage = getImageUrl(item.featuredImage || item.image, index)
               const postCategory = item.category || 'Books Store'
               const postAuthor = item.author
                 ? item.author.startsWith('By ')
@@ -283,7 +283,7 @@ const BlogCard = () => {
                 : 'By Admin'
               const postDate = formatDate(item.createdAt || item.date)
               // Canonical blog detail URL using slug
-              const detailUrl = `/blog/${item.slug || item._id}`
+              const detailUrl = `/articles/${item.slug || item._id}`
 
               return (
                 <div className="BlogCard-card" key={item._id || item.id || index}>

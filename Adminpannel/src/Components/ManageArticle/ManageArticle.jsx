@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import API, { resolveMediaUrl } from "../../api/axios";
 import {
   LuFileText,
   LuPlus,
@@ -26,104 +27,33 @@ import {
 } from "react-icons/lu";
 import "./ManageArticle.css";
 
-const INITIAL_ARTICLES = [
-  {
-    id: "1",
-    title: "The Power of Books in Our Life",
-    excerpt: "Books are not just pages, they are windows to new worlds and ideas.",
-    category: "Literature",
-    author: "Lekhani Team",
-    date: "Dec 28, 2024",
-    status: "Published",
-    views: 1200,
-    featured: true,
-    keywords: ["books", "reading", "literature"],
-    image:
-      "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>Books expand vocabulary, build empathy, and allow readers to experience centuries of human thought in a single sitting.</p>",
-  },
-  {
-    id: "2",
-    title: "The Spiritual Essence of Puri",
-    excerpt: "Puri is not just a place, it is a feeling rooted in devotion and heritage.",
-    category: "Inspiration",
-    author: "Lekhani Team",
-    date: "Dec 18, 2024",
-    status: "Published",
-    views: 850,
-    featured: true,
-    keywords: ["puri", "odisha", "heritage"],
-    image:
-      "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>From temple architecture to coastal traditions, Puri remains one of Odisha's most enduring cultural landmarks.</p>",
-  },
-  {
-    id: "3",
-    title: "Why Reading is Life-Changing",
-    excerpt: "Reading can transform your mind, sharpen focus, and unlock clarity.",
-    category: "Others",
-    author: "Lekhani Team",
-    date: "Dec 15, 2024",
-    status: "Published",
-    views: 720,
-    featured: false,
-    keywords: ["habits", "mindset", "growth"],
-    image:
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>Consistent daily reading compounds over time, improving analytical judgment and creative writing.</p>",
-  },
-  {
-    id: "4",
-    title: "How to Develop a Reading Habit",
-    excerpt: "A good reading habit brings success when paired with realistic routines.",
-    category: "Literature",
-    author: "Lekhani Team",
-    date: "Dec 12, 2024",
-    status: "Draft",
-    views: 610,
-    featured: false,
-    keywords: ["routine", "books", "focus"],
-    image:
-      "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>Start with ten pages before sleep and keep a physical or digital book within reach during commutes.</p>",
-  },
-  {
-    id: "5",
-    title: "Books: A Friend for Life",
-    excerpt: "Books are always there for you through every season of learning.",
-    category: "Inspiration",
-    author: "Lekhani Team",
-    date: "Dec 10, 2024",
-    status: "Published",
-    views: 590,
-    featured: true,
-    keywords: ["library", "companions", "notes"],
-    image:
-      "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>A personal shelf records every stage of your curiosity—from early exam guides to essays you return to for years.</p>",
-  },
-  {
-    id: "6",
-    title: "Archiving Regional Essays Digitally",
-    excerpt: "Preserving local literary magazines in searchable, durable formats.",
-    category: "Others",
-    author: "Lekhani Team",
-    date: "Dec 06, 2024",
-    status: "Trash",
-    views: 190,
-    featured: false,
-    keywords: ["archive", "digital", "essays"],
-    image:
-      "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=300&q=80",
-    content:
-      "<p>Digitization keeps rare periodicals accessible while preserving metadata and editorial context.</p>",
-  },
-];
+const FALLBACK_ARTICLE_IMAGE =
+  "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=300&q=80";
+
+const normalizeArticleItem = (a) => ({
+  id: a._id || a.id,
+  _id: a._id || a.id,
+  title: a.title || "",
+  excerpt: a.shortDescription || a.excerpt || "",
+  shortDescription: a.shortDescription || a.excerpt || "",
+  category: a.category || "General",
+  author: a.author || "Lekhani Team",
+  date: a.createdAt
+    ? new Date(a.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "2-digit",
+        year: "numeric",
+      })
+    : a.date || "Recent",
+  status: a.status || "Published",
+  views: Number(a.views || 0),
+  featured: Boolean(a.featured),
+  keywords: Array.isArray(a.metaKeywords) ? a.metaKeywords : a.keywords || [],
+  metaKeywords: Array.isArray(a.metaKeywords) ? a.metaKeywords : a.keywords || [],
+  featuredImage: a.featuredImage || a.image || "",
+  image: resolveMediaUrl(a.featuredImage || a.image, FALLBACK_ARTICLE_IMAGE),
+  content: a.content || "",
+});
 
 const formatViews = (num = 0) => {
   if (num >= 1000) {
@@ -136,11 +66,30 @@ const ManageArticle = ({ articlesProp, onCreateClick }) => {
   const navigate = useNavigate();
 
   const [articles, setArticles] = useState(
-    Array.isArray(articlesProp) && articlesProp.length
-      ? articlesProp
-      : INITIAL_ARTICLES
+    Array.isArray(articlesProp) ? articlesProp.map(normalizeArticleItem) : []
   );
+  const [loading, setLoading] = useState(!Array.isArray(articlesProp));
   const [searchQuery, setSearchQuery] = useState("");
+
+  const fetchArticles = useCallback(async () => {
+    if (Array.isArray(articlesProp)) return;
+    try {
+      setLoading(true);
+      const res = await API.get("/articles", { params: { limit: 100 } });
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setArticles(res.data.data.map(normalizeArticleItem));
+      }
+    } catch (err) {
+      console.error("Failed to fetch articles:", err);
+      setToast("Failed to load articles from server.");
+    } finally {
+      setLoading(false);
+    }
+  }, [articlesProp]);
+
+  useEffect(() => {
+    fetchArticles();
+  }, [fetchArticles]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
@@ -229,16 +178,11 @@ const ManageArticle = ({ articlesProp, onCreateClick }) => {
   );
 
   const openEditPopup = (article) => {
-    setEditForm({
-      title: article.title,
-      category: article.category,
-      author: article.author,
-      status: article.status,
-      excerpt: article.excerpt,
-      featured: Boolean(article.featured),
-      keywordsText: (article.keywords || []).join(", "),
+    if (!article) return;
+    setPopup(null);
+    navigate(`/articles/create?edit=${article.id}`, {
+      state: { article },
     });
-    setPopup({ type: "edit", article });
   };
 
   const handleSaveEdit = (e) => {
@@ -270,26 +214,38 @@ const ManageArticle = ({ articlesProp, onCreateClick }) => {
     setToast("Article updated successfully.");
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!popup?.article) return;
     const targetId = popup.article.id;
-    setArticles((prev) => prev.filter((item) => item.id !== targetId));
-    setPopup(null);
-    setToast("Article removed.");
+    try {
+      await API.delete(`/articles/${targetId}`);
+      setArticles((prev) => prev.filter((item) => item.id !== targetId));
+      setPopup(null);
+      setToast("Article deleted successfully.");
+    } catch (err) {
+      console.error("Delete article error:", err);
+      setToast(err?.response?.data?.message || "Failed to delete article.");
+    }
   };
 
-  const handleQuickStatusToggle = (articleId, nextStatus) => {
-    setArticles((prev) =>
-      prev.map((item) =>
-        item.id === articleId ? { ...item, status: nextStatus } : item
-      )
-    );
-    setPopup((prev) =>
-      prev && prev.article?.id === articleId
-        ? { ...prev, article: { ...prev.article, status: nextStatus } }
-        : prev
-    );
-    setToast(`Status set to ${nextStatus}.`);
+  const handleQuickStatusToggle = async (articleId, nextStatus) => {
+    try {
+      await API.patch(`/articles/${articleId}/status`, { status: nextStatus });
+      setArticles((prev) =>
+        prev.map((item) =>
+          item.id === articleId ? { ...item, status: nextStatus } : item
+        )
+      );
+      setPopup((prev) =>
+        prev && prev.article?.id === articleId
+          ? { ...prev, article: { ...prev.article, status: nextStatus } }
+          : prev
+      );
+      setToast(`Status set to ${nextStatus}.`);
+    } catch (err) {
+      console.error("Status update error:", err);
+      setToast(err?.response?.data?.message || "Failed to update status.");
+    }
   };
 
   const handleAddNew = () => {
@@ -502,7 +458,13 @@ const ManageArticle = ({ articlesProp, onCreateClick }) => {
             </thead>
 
             <tbody>
-              {paginatedArticles.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="ManageArticle__emptyCell">
+                    Loading articles...
+                  </td>
+                </tr>
+              ) : paginatedArticles.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="ManageArticle__emptyCell">
                     No articles match your current search or filter.

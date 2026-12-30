@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import API, { resolveMediaUrl } from "../../api/axios";
+import { resolveMediaUrl } from "../../api/axios";
+import { fetchShopCatalog, getCachedShopCatalog } from "../../utils/shopCache";
 import "./ShopMain.css";
 import {
   FaSearch, FaShoppingBasket, FaHeart, FaRegHeart, FaArrowUp, FaThLarge,
@@ -101,8 +102,25 @@ const ShopMain = () => {
   const [selectedSort, setSelectedSort] = useState(
     urlSort === "best-selling" || urlSort === "top-selling" ? "Top Selling" : sortOptions[0]
   );
-  const [allProducts, setAllProducts] = useState([]);
-  const [, setDbCategories] = useState([]);
+  const [allProducts, setAllProducts] = useState(() => {
+    const cached = getCachedShopCatalog();
+    if (!cached?.books?.length) return [];
+    const map = new Map();
+    cached.books.forEach((b) => {
+      if (!b || (b.status && String(b.status).toLowerCase() !== "published")) return;
+      const id = String(b._id || b.id);
+      if (!map.has(id)) map.set(id, toProduct(b, id));
+    });
+    return Array.from(map.values());
+  });
+  const [loading, setLoading] = useState(() => {
+    const cached = getCachedShopCatalog();
+    return !(cached?.books?.length > 0);
+  });
+  const [, setDbCategories] = useState(() => {
+    const cached = getCachedShopCatalog();
+    return Array.isArray(cached?.categories) ? cached.categories.map((c) => c.name).filter(Boolean) : [];
+  });
   const [viewMode, setViewMode] = useState("grid");
   const [currentPage, setCurrentPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -115,32 +133,29 @@ const ShopMain = () => {
 
   useEffect(() => {
     let isMounted = true;
+    const hasCached = Boolean(getCachedShopCatalog()?.books?.length);
 
     const fetchBackendData = async () => {
       try {
-        const [booksRes, postingRes, catsRes] = await Promise.allSettled([
-          API.get("/books", { params: { limit: 100, status: "Published" } }),
-          API.get("/book-posting", { params: { limit: 100 } }),
-          API.get("/categories"),
-        ]);
+        if (!hasCached) setLoading(true);
+        const catalog = await fetchShopCatalog({ force: hasCached });
+        if (!isMounted) return;
 
         const map = new Map();
-        [booksRes, postingRes].forEach((res) => {
-          const list = res.status === "fulfilled" ? res.value?.data?.data : null;
-          if (!Array.isArray(list)) return;
-          list.forEach((b) => {
-            if (!b || (b.status && b.status.toLowerCase() !== "published")) return;
-            const id = String(b._id || b.id);
-            if (!map.has(id)) map.set(id, toProduct(b, id));
-          });
+        (catalog?.books || []).forEach((b) => {
+          if (!b || (b.status && String(b.status).toLowerCase() !== "published")) return;
+          const id = String(b._id || b.id);
+          if (!map.has(id)) map.set(id, toProduct(b, id));
         });
 
-        if (isMounted) setAllProducts(Array.from(map.values()));
-        if (catsRes.status === "fulfilled" && catsRes.value?.data?.data && isMounted) {
-          setDbCategories(catsRes.value.data.data.map((c) => c.name).filter(Boolean));
+        setAllProducts(Array.from(map.values()));
+        if (Array.isArray(catalog?.categories)) {
+          setDbCategories(catalog.categories.map((c) => c.name).filter(Boolean));
         }
       } catch (err) {
         console.error("Failed to fetch backend shop data:", err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
@@ -507,7 +522,19 @@ const ShopMain = () => {
           </div>
 
           <div className={`ShopMain__products ShopMain__products--${viewMode}`}>
-            {currentProducts.length === 0 ? (
+            {loading ? (
+              Array.from({ length: ITEMS_PER_PAGE }, (_, i) => (
+                <div key={i} className="ShopMain__card ShopMain__skeletonCard" aria-hidden="true">
+                  <div className="ShopMain__media ShopMain__skeletonShimmer" />
+                  <div className="ShopMain__info">
+                    <div className="ShopMain__skeletonLine ShopMain__skeletonLine--cat ShopMain__skeletonShimmer" />
+                    <div className="ShopMain__skeletonLine ShopMain__skeletonLine--title ShopMain__skeletonShimmer" />
+                    <div className="ShopMain__skeletonLine ShopMain__skeletonLine--author ShopMain__skeletonShimmer" />
+                    <div className="ShopMain__skeletonLine ShopMain__skeletonLine--btn ShopMain__skeletonShimmer" />
+                  </div>
+                </div>
+              ))
+            ) : currentProducts.length === 0 ? (
               <div className="ShopMain__empty">
                 <FaBookOpen className="ShopMain__emptyIcon" />
                 <h3 className="ShopMain__emptyTitle">No books found</h3>

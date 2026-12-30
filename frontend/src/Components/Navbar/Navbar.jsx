@@ -2,7 +2,9 @@ import React, { useEffect, useState, useCallback, useRef, useMemo } from "react"
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useShopStore, syncWithCatalog } from "../ShopMain/useShopStore";
-import API, { resolveMediaUrl } from "../../api/axios";
+import { resolveMediaUrl } from "../../api/axios";
+import { prefetchArticles } from "../../utils/articleCache";
+import { fetchShopCatalog, prefetchShopCatalog } from "../../utils/shopCache";
 import "./Navbar.css";
 
 const DEFAULT_BOOK_IMG =
@@ -13,7 +15,7 @@ const LOGO_IMG =
 const navItems = [
   { label: "Home", path: "/" },
   { label: "Shop", path: "/shop" },
-  { label: "Blog", path: "/blog" },
+  { label: "Article", path: "/article" },
   { label: "Contact", path: "/contact" },
 ];
 
@@ -148,18 +150,10 @@ const Navbar = () => {
     let isMounted = true;
     const fetchNavData = async () => {
       try {
-        const [catRes, bookRes, postingRes] = await Promise.allSettled([
-          API.get("/categories"),
-          API.get("/books", { params: { limit: 100, status: "Published" } }),
-          API.get("/book-posting", { params: { limit: 100 } }),
-        ]);
-
-        const listFrom = (res) =>
-          res.status === "fulfilled" ? extractArray(res.value?.data) : [];
-
+        const catalog = await fetchShopCatalog();
         const bookMap = new Map();
-        [...listFrom(bookRes), ...listFrom(postingRes)].forEach((b) => {
-          if (!b || (b.status && b.status !== "Published")) return;
+        (catalog?.books || []).forEach((b) => {
+          if (!b || (b.status && String(b.status).toLowerCase() !== "published")) return;
           const id = String(b._id || b.id || b.title);
           if (bookMap.has(id)) return;
           bookMap.set(id, {
@@ -185,7 +179,7 @@ const Navbar = () => {
             catMap.set(slug, { slug, label, ...extra });
           }
         };
-        listFrom(catRes).forEach((c) =>
+        (catalog?.categories || []).forEach((c) =>
           addCategory(c?.name || c?.title, { tag: c?.color ? "New" : null })
         );
         dbBooks.forEach((b) => addCategory(b.category));
@@ -509,6 +503,20 @@ const Navbar = () => {
                   className={({ isActive }) =>
                     `nav-link-item ${isActive ? "nav-link-item--active" : ""}`
                   }
+                  onMouseEnter={
+                    item.path === "/article"
+                      ? prefetchArticles
+                      : item.path === "/shop"
+                      ? prefetchShopCatalog
+                      : undefined
+                  }
+                  onFocus={
+                    item.path === "/article"
+                      ? prefetchArticles
+                      : item.path === "/shop"
+                      ? prefetchShopCatalog
+                      : undefined
+                  }
                   onClick={() => handleNavClick(item.path)}
                 >
                   {item.label}
@@ -727,6 +735,20 @@ const Navbar = () => {
                   end={item.path === "/"}
                   className={({ isActive }) =>
                     `nav-drawer-link ${isActive ? "active" : ""}`
+                  }
+                  onMouseEnter={
+                    item.path === "/article"
+                      ? prefetchArticles
+                      : item.path === "/shop"
+                      ? prefetchShopCatalog
+                      : undefined
+                  }
+                  onTouchStart={
+                    item.path === "/article"
+                      ? prefetchArticles
+                      : item.path === "/shop"
+                      ? prefetchShopCatalog
+                      : undefined
                   }
                   onClick={() => handleNavClick(item.path)}
                 >

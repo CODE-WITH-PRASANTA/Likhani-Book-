@@ -1,12 +1,14 @@
-
 import React from 'react'
+import { Link } from 'react-router-dom'
 import { FaChevronRight } from 'react-icons/fa'
 import './ArticleDetailsBreadrumb.css'
 
 const BG_IMAGE =
   'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/likhani.webp'
 
-const ArticleDetailsBreadrumb = () => {
+const ArticleDetailsBreadrumb = ({ title }) => {
+  const displayTitle = title || 'Article Details'
+
   return (
     <section
       className="article-details-breadcrumb"
@@ -14,27 +16,27 @@ const ArticleDetailsBreadrumb = () => {
     >
       <div className="article-details-breadcrumb-container">
         <h1 className="article-details-breadcrumb-title">
-          Article Details
+          {displayTitle}
         </h1>
 
         <nav
           className="article-details-breadcrumb-nav"
           aria-label="breadcrumb"
         >
-          <a href="/" className="article-details-breadcrumb-link">
+          <Link to="/" className="article-details-breadcrumb-link">
             Home
-          </a>
+          </Link>
 
           <FaChevronRight className="article-details-breadcrumb-icon" />
 
-          <a href="/article" className="article-details-breadcrumb-link">
+          <Link to="/article" className="article-details-breadcrumb-link">
             Article
-          </a>
+          </Link>
 
           <FaChevronRight className="article-details-breadcrumb-icon" />
 
           <span className="article-details-breadcrumb-active">
-            Article Details
+            {displayTitle}
           </span>
         </nav>
       </div>

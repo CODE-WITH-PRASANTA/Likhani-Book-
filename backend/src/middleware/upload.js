@@ -62,6 +62,8 @@ const MODULE_FOLDER_MAP = {
   profile: "profile",
   admin: "admin",
   "admin-users": "admin",
+  articles: "article",
+  article: "article",
 };
 
 /**

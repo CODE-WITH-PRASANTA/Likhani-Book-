@@ -1302,7 +1302,10 @@ const BookPosting = () => {
 
               <div className="BookPosting-editorWrapper">
                 <Editor
-                  apiKey="czj65v9x2uy3y9jz7l7xmjpm3hnnass9rwcy9zhzx46lxpis"
+                  apiKey={
+                    import.meta.env.VITE_TINYMCE_API_KEY ||
+                    "czj65v9x2uy3y9jz7l7xmjpm3hnnass9rwcy9zhzx46lxpis"
+                  }
                   value={formData.description}
                   onEditorChange={(content) =>
                     setFormData((prev) => ({

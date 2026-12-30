@@ -54,6 +54,8 @@ exports.getBookPostings = async (req, res) => {
       status = "",
       featured = "",
       sort = "latest",
+      fields = "",
+      includeStats = "true",
       page = 1,
       limit = 50,
     } = req.query;
@@ -98,15 +100,25 @@ exports.getBookPostings = async (req, res) => {
     const limitNum = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
     const skip = (pageNum - 1) * limitNum;
 
-    const [{ salesById, salesByTitle }, total, items, globalTotal, publishedCount, draftCount] =
+    const shouldIncludeStats = includeStats !== "false";
+    const isSummaryOnly = fields === "summary";
+
+    let itemsQuery = BookPosting.find(query).sort(sortOptions).skip(skip).limit(limitNum);
+    if (isSummaryOnly) {
+      itemsQuery = itemsQuery.select("-images");
+    }
+
+    const [salesData, total, items, globalTotal, publishedCount, draftCount] =
       await Promise.all([
-        computeBookSales(),
+        shouldIncludeStats ? computeBookSales() : Promise.resolve({ salesById: {}, salesByTitle: {} }),
         BookPosting.countDocuments(query),
-        BookPosting.find(query).sort(sortOptions).skip(skip).limit(limitNum).lean(),
-        BookPosting.countDocuments({}),
-        BookPosting.countDocuments({ status: "Published" }),
-        BookPosting.countDocuments({ status: "Draft" }),
+        itemsQuery.lean(),
+        shouldIncludeStats ? BookPosting.countDocuments({}) : Promise.resolve(0),
+        shouldIncludeStats ? BookPosting.countDocuments({ status: "Published" }) : Promise.resolve(0),
+        shouldIncludeStats ? BookPosting.countDocuments({ status: "Draft" }) : Promise.resolve(0),
       ]);
+
+    const { salesById, salesByTitle } = salesData;
 
     // Compute sales and determine max sales across all retrieved items
     let maxSold = 0;
@@ -151,11 +163,13 @@ exports.getBookPostings = async (req, res) => {
         total,
         totalPages: Math.ceil(total / limitNum) || 1,
       },
-      stats: {
-        total: globalTotal,
-        published: publishedCount,
-        draft: draftCount,
-      },
+      stats: shouldIncludeStats
+        ? {
+            total: globalTotal,
+            published: publishedCount,
+            draft: draftCount,
+          }
+        : undefined,
     });
   } catch (error) {
     console.error("GET BOOK POSTINGS ERROR:", error);

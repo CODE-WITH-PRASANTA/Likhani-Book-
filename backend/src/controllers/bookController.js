@@ -89,7 +89,9 @@ exports.getBooks = async (req, res) => {
       sortConfig = { createdAt: -1 };
     }
 
-    // Concurrent execution of data fetch and global stats
+    const shouldIncludeStats = req.query.includeStats !== "false";
+
+    // Concurrent execution of data fetch and optional global stats
     const [totalMatching, books, statsTotal, statsPublished, statsDraft, statsOutOfStock] =
       await Promise.all([
         Book.countDocuments(query),
@@ -98,10 +100,10 @@ exports.getBooks = async (req, res) => {
           .skip((pageNumber - 1) * limitNumber)
           .limit(limitNumber)
           .lean(),
-        Book.countDocuments(),
-        Book.countDocuments({ status: "Published" }),
-        Book.countDocuments({ status: "Draft" }),
-        Book.countDocuments({ stock: 0 }),
+        shouldIncludeStats ? Book.countDocuments() : Promise.resolve(0),
+        shouldIncludeStats ? Book.countDocuments({ status: "Published" }) : Promise.resolve(0),
+        shouldIncludeStats ? Book.countDocuments({ status: "Draft" }) : Promise.resolve(0),
+        shouldIncludeStats ? Book.countDocuments({ stock: 0 }) : Promise.resolve(0),
       ]);
 
     const totalPages = Math.ceil(totalMatching / limitNumber) || 1;
@@ -115,12 +117,14 @@ exports.getBooks = async (req, res) => {
         total: totalMatching,
         totalPages,
       },
-      stats: {
-        total: statsTotal,
-        published: statsPublished,
-        draft: statsDraft,
-        outOfStock: statsOutOfStock,
-      },
+      stats: shouldIncludeStats
+        ? {
+            total: statsTotal,
+            published: statsPublished,
+            draft: statsDraft,
+            outOfStock: statsOutOfStock,
+          }
+        : undefined,
     });
   } catch (error) {
     console.error("GET BOOKS ERROR:", error);

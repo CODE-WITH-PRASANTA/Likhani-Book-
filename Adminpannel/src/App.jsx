@@ -19,8 +19,6 @@ import Users from "./Components/Users/Users";
 import Reviews from "./Components/Reviews/Reviews";
 import Coupons from "./Components/Coupons/Coupons";
 import Supports from "./Components/Supports/Supports";
-import BlogManagement from "./Components/BlogManagement/BlogManagement";
-import BlogPosting from "./Components/BlogPosting/BlogPosting";
 import Login from "./Components/Login/Login";
 import MyProfile from "./Components/MyProfile/MyProfile";
 import BookPosting from "./Components/BookPosting/BookPosting";
@@ -80,6 +78,7 @@ const App = () => {
           <Route path="books" element={<Books />} />
 
           <Route path="/articles/create" element={<AddArticle/>} />
+          <Route path="/articles/edit/:id" element={<AddArticle/>} />
           <Route path="/articles/management" element={<ManageArticle/>} />
 
           <Route path="categories" element={<Categories />} />
@@ -99,16 +98,6 @@ const App = () => {
           />
           <Route path="reviews" element={<Reviews />} />
           <Route path="coupons" element={<Coupons />} />
-
-          {/* Blog management */}
-          <Route
-            path="blogs/management"
-            element={<BlogManagement />}
-          />
-          <Route
-            path="blogs/create"
-            element={<BlogPosting />}
-          />
 
           {/* Profile */}
           <Route path="my-profile" element={<MyProfile />} />

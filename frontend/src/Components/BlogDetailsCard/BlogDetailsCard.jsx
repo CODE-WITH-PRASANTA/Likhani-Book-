@@ -88,10 +88,10 @@ const BlogDetailsCard = () => {
 
         const [blogResult, catResult, recentResult, commentsResult] = await Promise.allSettled([
           targetIdentifier
-            ? API.get(`/blogs/${encodeURIComponent(targetIdentifier)}`)
-            : API.get('/blogs', { params: { limit: 1, status: 'Published' } }),
-          API.get('/blogs/categories'),
-          API.get('/blogs', { params: { limit: 4, status: 'Published', sort: 'latest' } }),
+            ? API.get(`/articles/${encodeURIComponent(targetIdentifier)}`)
+            : API.get('/articles', { params: { limit: 1, status: 'Published' } }),
+          API.get('/articles/categories'),
+          API.get('/articles', { params: { limit: 4, status: 'Published', sort: 'latest' } }),
           targetIdentifier
             ? API.get(`/comments/blog/${encodeURIComponent(targetIdentifier)}`)
             : Promise.resolve({ data: { success: true, data: [] } }),
@@ -247,13 +247,13 @@ const BlogDetailsCard = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     if (searchQuery.trim()) {
-      navigate(`/blog?search=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`/articles?search=${encodeURIComponent(searchQuery.trim())}`)
     }
   }
 
   // Handle category click
   const handleCategoryClick = (categoryName) => {
-    navigate(`/blog?category=${encodeURIComponent(categoryName)}`)
+    navigate(`/articles?category=${encodeURIComponent(categoryName)}`)
   }
 
   // Render Loading
@@ -273,7 +273,7 @@ const BlogDetailsCard = () => {
             }}
           />
           <p style={{ color: '#64748b', fontSize: '16px', fontWeight: 500 }}>
-            Loading blog post...
+            Loading article...
           </p>
           <style>
             {`@keyframes blogDetailsSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}
@@ -300,13 +300,13 @@ const BlogDetailsCard = () => {
           }}
         >
           <h2 style={{ fontSize: '24px', color: '#0d2c44', marginBottom: '12px', fontWeight: 700 }}>
-            Blog Post Not Found
+            Article Not Found
           </h2>
           <p style={{ color: '#64748b', fontSize: '15px', lineHeight: '1.6', marginBottom: '24px' }}>
             The requested article could not be located. It might have been updated or removed.
           </p>
           <Link
-            to="/blog"
+            to="/articles"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -327,7 +327,7 @@ const BlogDetailsCard = () => {
     )
   }
 
-  const postImage = getImageUrl(currentBlog.image, mainHeroImg)
+  const postImage = getImageUrl(currentBlog.featuredImage || currentBlog.image, mainHeroImg)
   const postAuthor = currentBlog.author
     ? currentBlog.author.startsWith('By ')
       ? currentBlog.author
@@ -398,10 +398,10 @@ const BlogDetailsCard = () => {
             )}
 
             {/* Full Content */}
-            {currentBlog.description ? (
+            {currentBlog.content || currentBlog.description ? (
               <div
                 className="BlogDetailsCard-text"
-                dangerouslySetInnerHTML={{ __html: currentBlog.description }}
+                dangerouslySetInnerHTML={{ __html: currentBlog.content || currentBlog.description }}
                 style={{ lineHeight: '1.8', color: '#475569', marginBottom: '28px', fontSize: '1rem' }}
               />
             ) : (
@@ -420,8 +420,8 @@ const BlogDetailsCard = () => {
                       key={idx}
                       className="BlogDetailsCard-tag-btn"
                       type="button"
-                      onClick={() => navigate(`/blog?search=${encodeURIComponent(t)}`)}
-                      title={`Search blogs tagged with ${t}`}
+                      onClick={() => navigate(`/articles?search=${encodeURIComponent(t)}`)}
+                      title={`Search articles tagged with ${t}`}
                     >
                       {t}
                     </button>
@@ -497,11 +497,17 @@ const BlogDetailsCard = () => {
                     <div className="BlogDetailsCard-seo-row">
                       <span className="BlogDetailsCard-seo-label">Meta Keywords:</span>
                       <div className="BlogDetailsCard-keywords-wrap">
-                        {currentBlog.metaKeywords.split(',').map((kw, i) => (
-                          <span key={i} className="BlogDetailsCard-keyword-chip">
-                            #{kw.trim()}
-                          </span>
-                        ))}
+                        {(Array.isArray(currentBlog.metaKeywords)
+                          ? currentBlog.metaKeywords
+                          : String(currentBlog.metaKeywords).split(',')
+                        )
+                          .map((kw) => kw.trim())
+                          .filter(Boolean)
+                          .map((kw, i) => (
+                            <span key={i} className="BlogDetailsCard-keyword-chip">
+                              #{kw}
+                            </span>
+                          ))}
                       </div>
                     </div>
                   )}
@@ -639,7 +645,7 @@ const BlogDetailsCard = () => {
             <form onSubmit={handleSearchSubmit} className="BlogDetailsCard-search-box">
               <input
                 type="text"
-                placeholder="Search blog..."
+                placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -659,7 +665,7 @@ const BlogDetailsCard = () => {
                     key={idx}
                     onClick={() => handleCategoryClick(cat.name)}
                     style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                    title={`Browse all blogs in ${cat.name}`}
+                    title={`Browse all articles in ${cat.name}`}
                   >
                     <span>{cat.name}</span>
                     <span style={{ color: '#94a3b8', fontSize: '0.8rem', fontWeight: 600 }}>({cat.count})</span>
@@ -680,7 +686,7 @@ const BlogDetailsCard = () => {
               {recentBlogs.length > 0 ? (
                 recentBlogs.map((post, idx) => {
                   const fallback = [recentPost1, recentPost2, recentPost3][idx % 3]
-                  const postUrl = `/blog/${post.slug || post._id}`
+                  const postUrl = `/articles/${post.slug || post._id}`
                   return (
                     <Link
                       key={post._id || idx}
@@ -690,7 +696,7 @@ const BlogDetailsCard = () => {
                     >
                       <div className="BlogDetailsCard-recent-img">
                         <img
-                          src={getImageUrl(post.image, fallback)}
+                          src={getImageUrl(post.featuredImage || post.image, fallback)}
                           alt={post.title}
                           className="BlogDetailsCard-hover-img"
                           onError={(e) => {

@@ -119,6 +119,8 @@ bookPostingSchema.index(
   { language_override: "none", default_language: "none" }
 );
 bookPostingSchema.index({ createdAt: -1 });
+bookPostingSchema.index({ status: 1, createdAt: -1 });
+bookPostingSchema.index({ status: 1, category: 1, createdAt: -1 });
 bookPostingSchema.index({ salesCount: -1 });
 
 module.exports = mongoose.model("BookPosting", bookPostingSchema);

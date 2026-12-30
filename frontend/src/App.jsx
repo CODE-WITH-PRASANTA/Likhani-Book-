@@ -14,11 +14,9 @@ import CartPage from "./Components/CartPage/CartPage";
 import ContactUs from "./Pages/ContactUs/ContactUs";
 import Faq from "./Pages/Faq/Faq";
 import Home from "./Pages/Home/Home";
-import Blog from "./Pages/Blog/Blog";
 import Aboutus from "./Pages/Aboutus/Aboutus";
 import Wishlist from "./Pages/Wishlist/Wishlist";
 import AddToCart from "./Pages/AddToCart/AddToCart";
-import BlogDetails from "./Pages/BlogDetails/BlogDetails";
 import FloatingIcons from "./Components/FloatingIcons/FloatingIcons";
 import FloatingSupport from "./Components/FloatingSupport/FloatingSupport";
 import FloatingForm from "./Components/FloatingForm/FloatingForm";
@@ -78,10 +76,10 @@ const App = () => {
           <Route path="/book/:slug" element={<BookDetails />} />
           <Route path="/books/:slug" element={<BookDetails />} />
 
-          {/* Blog */}
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:slug" element={<BlogDetails />} />
-          <Route path="/blogdetails" element={<BlogDetails />} />
+          {/* Articles */}
+          <Route path="/article" element={<ArticleSection />} />
+          <Route path="/article/:slug" element={<ArticleDetails />} />
+          <Route path="/article-details/:slug" element={<ArticleDetails />} />
 
           {/* FAQ */}
           <Route path="/faq" element={<Faq />} />
@@ -97,8 +95,6 @@ const App = () => {
           <Route path="/cart" element={<AddToCart />} />
           <Route path="/cart-page" element={<CartPage />} />
 
-          <Route path="/BlogDetails" element={<BlogDetails />} />
-
           {/* Auth: Signup & Login */}
           <Route path="/signup" element={<SignUp />} />
           <Route path="/login" element={<Login />} />
@@ -110,8 +106,6 @@ const App = () => {
           <Route path="/personal-information" element={<Profile />} />
           <Route path="/account" element={<Profile />} />
           <Route path="/addresses" element={<Addresses />} />
-          <Route path="/article" element={<ArticleSection/>} />
-          <Route path="/article-details/:slug" element={<ArticleDetails/>} />
 
           {/* Orders */}
           <Route path="/orders" element={<Orders />} />

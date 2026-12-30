@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react'
 import './Loader.css'
 
 const LOGO_URL = 'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets/booklogo.webp'
-const DURATION = 2000 // total time on screen (ms)
-const FADE = 400 // fade-out time, included in DURATION
+const DURATION = 650 // total time on screen (ms)
+const FADE = 250 // fade-out time, included in DURATION
 
 // Resets only on a fresh visit or page refresh, not on route changes
 let loaderHasShown = false

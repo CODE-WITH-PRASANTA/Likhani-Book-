@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
 import API, { resolveMediaUrl } from "../../api/axios";
+import { fetchShopCatalog, getCachedShopCatalog } from "../../utils/shopCache";
 import {
   useShopStore,
   addToCart as addToCartGlobal,
@@ -360,17 +361,14 @@ const BookDetails = () => {
 
     const fetchBookData = async () => {
       try {
-        const [booksRes, postingRes] = await Promise.allSettled([
-          API.get("/books", { params: { limit: 100 } }),
-          API.get("/book-posting", { params: { limit: 100 } }),
-        ]);
-
-        const allRaw = [];
-        if (booksRes.status === "fulfilled" && Array.isArray(booksRes.value?.data?.data)) {
-          allRaw.push(...booksRes.value.data.data);
-        }
-        if (postingRes.status === "fulfilled" && Array.isArray(postingRes.value?.data?.data)) {
-          allRaw.push(...postingRes.value.data.data);
+        // Render immediately from route state or cached catalog if available
+        const cachedBooks = getCachedShopCatalog()?.books || [];
+        const allRaw = [...cachedBooks];
+        if (allRaw.length === 0) {
+          const catalog = await fetchShopCatalog();
+          if (Array.isArray(catalog?.books)) {
+            allRaw.push(...catalog.books);
+          }
         }
 
         const idParam = searchParams.get("id");

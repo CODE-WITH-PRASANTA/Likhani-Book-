@@ -41,7 +41,9 @@ const HomeNews = ({ onSelectArticle }) => {
     const fetchHomeBlogs = async () => {
       try {
         setLoading(true);
-        const res = await API.get('/blogs', { params: { limit: 8, status: 'Published' } });
+        const res = await API.get('/articles', {
+          params: { limit: 8, status: 'Published', fields: 'summary', includeStats: 'false' },
+        });
         if (!isMounted) return;
         if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
           const mapped = res.data.data.map((b) => {
@@ -56,7 +58,9 @@ const HomeNews = ({ onSelectArticle }) => {
             const readTime = `${Math.max(1, Math.ceil(wordCount / 50))} min read`;
 
             let tags = [];
-            if (Array.isArray(b.tags) && b.tags.length > 0) {
+            if (Array.isArray(b.metaKeywords) && b.metaKeywords.length > 0) {
+              tags = b.metaKeywords.filter(Boolean).slice(0, 3);
+            } else if (Array.isArray(b.tags) && b.tags.length > 0) {
               tags = b.tags.filter(Boolean).slice(0, 3);
             } else if (b.category) {
               tags = [b.category];
@@ -80,10 +84,10 @@ const HomeNews = ({ onSelectArticle }) => {
               readTime,
               tags,
               image: resolveMediaUrl(
-                b.image,
+                b.featuredImage || b.image,
                 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=85'
               ),
-              href: `/blog/${b.slug || b._id}`,
+              href: `/article/${b.slug || b._id}`,
             };
           });
           setNewsItems(mapped);

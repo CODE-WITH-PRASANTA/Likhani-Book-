@@ -351,6 +351,13 @@
   overflow-y: auto;
 }
 
+.AddArticle__selectEmpty {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--aa-muted);
+  text-align: center;
+}
+
 .AddArticle__selectOption {
   width: 100%;
   padding: 10px 11px;

@@ -12,13 +12,13 @@ const BlogBreadcrumb = () => {
       style={{ backgroundImage: `url(${BG_IMAGE})` }}
     >
       <div className="blog-breadcrumb-container">
-        <h1 className="blog-breadcrumb-title">Blog</h1>
+        <h1 className="blog-breadcrumb-title">Articles</h1>
         <nav className="blog-breadcrumb-nav" aria-label="breadcrumb">
           <a href="/" className="blog-breadcrumb-link">
             Home
           </a>
           <FaChevronRight className="blog-breadcrumb-icon" />
-          <span className="blog-breadcrumb-active">Blog</span>
+          <span className="blog-breadcrumb-active">Articles</span>
         </nav>
       </div>
     </section>

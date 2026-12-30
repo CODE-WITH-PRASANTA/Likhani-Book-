@@ -29,21 +29,6 @@ import {
 
 import "./Sidebar.css";
 
-const blogSubItems = [
-  {
-    id: "blog-management",
-    label: "Blog Management",
-    path: "/blogs/management",
-    icon: LuListTree,
-  },
-  {
-    id: "blog-posting",
-    label: "Blog Posting",
-    path: "/blogs/create",
-    icon: LuPenTool,
-  },
-];
-
 const articleSubItems = [
   {
     id: "add-article",
@@ -87,12 +72,6 @@ const navigationGroups = [
         label: "Books",
         path: "/books",
         icon: LuBook,
-      },
-      {
-        label: "Blogs",
-        type: "dropdown",
-        id: "blogs",
-        icon: LuNewspaper,
       },
       {
         label: "Article",
@@ -186,8 +165,6 @@ const Sidebar = ({
         location.pathname.startsWith(`${path}/`)
     );
 
-  const isBlogRouteActive = isRouteActive(["/blogs"]);
-
   const isArticleRouteActive = isRouteActive(["/articles"]);
 
   const isShopRouteActive = isRouteActive([
@@ -201,16 +178,13 @@ const Sidebar = ({
 
   // Keep the relevant dropdown open on direct navigation.
   useEffect(() => {
-    if (isBlogRouteActive) {
-      setOpenDropdown("blogs");
-    } else if (isArticleRouteActive) {
+    if (isArticleRouteActive) {
       setOpenDropdown("articles");
     } else if (isShopRouteActive) {
       setOpenDropdown("shop-management");
     }
   }, [
     location.pathname,
-    isBlogRouteActive,
     isArticleRouteActive,
     isShopRouteActive,
   ]);
@@ -357,14 +331,6 @@ const Sidebar = ({
 
   const renderNavItem = (item) => {
     if (item.type === "dropdown") {
-      if (item.id === "blogs") {
-        return renderDropdown(
-          item,
-          blogSubItems,
-          isBlogRouteActive
-        );
-      }
-
       if (item.id === "articles") {
         return renderDropdown(
           item,

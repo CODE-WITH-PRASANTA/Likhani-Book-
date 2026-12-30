@@ -1,84 +1,20 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import API, { BASE_URL, resolveMediaUrl } from '../../api/axios'
 import './ArticleDetailsMain.css'
 
-/* ---------- Images (change the number on any article to swap its picture) ---------- */
 const IMAGE_BASE = 'https://pub-5e3b0c1d71d241058b9353d8686f5b63.r2.dev/assets'
 const IMAGES = ['06', '07', '08', '09', '10', '11', '12'].map((n) => `${IMAGE_BASE}/${n}.webp`)
 
-/* ---------- Data: [date, category, title, excerpt]. Replace with your API data ---------- */
-const RAW_ARTICLES = [
-  ['2024-12-28', 'Literature', 'The Power of Books in Our Life', 'Books are not just pages, they are windows to a better world...'],
-  ['2024-12-25', 'Writing Tips', 'How to Write a Great Book', 'Discover simple tips to turn your ideas into a best-selling book...'],
-  ['2024-12-20', 'Book Reviews', 'A Review of Modern Indian Literature', 'An honest review of the latest literary masterpiece...'],
-  ['2024-12-18', 'Inspiration', 'The Spiritual Essence of Puri', 'Discover the divine energy and spiritual heritage of Puri...'],
-  ['2024-12-15', 'Literature', 'Why Reading is Life-Changing', 'Reading can transform your mind, thoughts and life...'],
-  ['2024-12-12', 'Others', 'Books: A Friend for Life', 'In every chapter, find a friend for life...'],
-  ['2024-12-10', 'Writing Tips', 'Finding Your Writing Voice', 'Your voice is already there. Here is how to hear it...'],
-  ['2024-12-08', 'Literature', 'The Charm of Odia Poetry', 'A walk through the rhythm and warmth of Odia verse...'],
-  ['2024-12-06', 'Inspiration', 'Stories That Keep Us Going', 'Some tales stay with us long after the last page...'],
-  ['2024-12-04', 'Book Reviews', 'Five Classics Worth Rereading', 'Old favourites that reveal something new each time...'],
-  ['2024-12-02', 'Others', 'Building a Home Library', 'Start small, choose well and let your shelves grow...'],
-  ['2024-11-30', 'Writing Tips', 'Beating the Blank Page', 'Practical ways to start writing when words will not come...'],
-  ['2024-11-27', 'Literature', 'Folk Tales of Our Land', 'The stories our grandparents told still matter today...'],
-  ['2024-11-24', 'Inspiration', 'Morning Pages, Calm Mind', 'A quiet writing habit that clears the head...'],
-  ['2024-11-21', 'Book Reviews', 'New Voices in Fiction', 'Fresh authors who deserve a place on your list...'],
-  ['2024-11-18', 'Others', 'Gifting Books with Meaning', 'How to pick a book someone will truly treasure...'],
-  ['2024-11-15', 'Writing Tips', 'Editing Like a Professional', 'Cut, polish and tighten your draft with confidence...'],
-  ['2024-11-12', 'Literature', 'Poetry for Busy People', 'A few lines a day can change how you see things...'],
-  ['2024-11-09', 'Inspiration', 'Writers Who Never Gave Up', 'Lessons in patience from the writing life...'],
-  ['2024-11-06', 'Book Reviews', 'Biographies That Inspire', 'Real lives, honestly told, that leave a mark...'],
-  ['2024-11-03', 'Others', 'Reading with Children', 'Make story time the best part of the day...'],
-  ['2024-10-30', 'Writing Tips', 'Creating Memorable Characters', 'Give your characters wants, flaws and a heartbeat...'],
-  ['2024-10-27', 'Literature', 'Short Stories, Big Impact', 'Why a few pages can say so much...'],
-  ['2024-10-24', 'Inspiration', 'The Joy of Slow Reading', 'Put the phone away and linger over every line...'],
-  ['2024-10-21', 'Book Reviews', 'Travel Books to Love', 'Journeys you can take from your favourite chair...'],
-  ['2024-10-18', 'Others', 'Inside a Book Fair', 'The smell of new pages and the thrill of discovery...'],
-  ['2024-10-15', 'Writing Tips', 'Plotting Your First Novel', 'A simple outline can carry you to the final page...'],
-  ['2024-10-12', 'Literature', 'Language and Identity', 'How the words we read shape who we become...'],
-  ['2024-10-09', 'Inspiration', 'A Page a Day', 'Small steps that build a lifelong reading habit...'],
-  ['2024-10-06', 'Book Reviews', 'Mystery Novels to Try', 'Twists that will keep you up past midnight...'],
-]
-
-const toArticle = ([date, category, title, excerpt], index) => ({
-  id: index + 1,
-  date,
-  category,
-  title,
-  excerpt,
-  image: IMAGES[index % IMAGES.length],
-  slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-})
-
-const ARTICLES = RAW_ARTICLES.map(toArticle)
-
-/* includes one extra article used by the related cards */
-const ALL_ARTICLES = [
-  ...ARTICLES,
-  toArticle(['2024-12-22', 'Writing Tips', 'How to Develop a Reading Habit', 'Small, steady steps that make reading part of your day...'], ARTICLES.length + 4), // +4 gives it a different photo from its neighbours
-]
-
-const formatDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-
-/* ---------- Full text, keyed by slug. Add one entry per article, or load from your API ---------- */
-const CONTENT = {
-  'the-power-of-books-in-our-life': {
-    author: 'Lekhani Team',
-    readTime: '5 min read',
-    views: '1.2K views',
-    intro: 'Books are not just pages, they are windows to a better world. From ancient times to the modern age, books have been our greatest teachers, companions and guides. They help us learn, grow, dream and understand life in a deeper way.',
-    sections: [
-      ['Why Books are Important?', "Books broaden our mind, improve our knowledge and enhance our imagination. Whether it's a novel, a self-help book or a history book, every book has something valuable to offer. Reading regularly can reduce stress, boost memory and increase concentration."],
-      ['Books in the Digital Age', 'Even in the era of technology, books remain irreplaceable. While digital devices provide quick information, books give us in-depth knowledge and a more focused learning experience.'],
-      ['Final Thoughts', "So, let's make reading a habit. Pick a book, find your favorite corner, and let the magic of books enrich your life."],
-    ],
-    quote: { text: 'A book is a dream that you hold in your hands.', by: 'Neil Gaiman' },
-  },
+const formatDate = (iso) => {
+  if (!iso) return 'Recent'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return String(iso)
+  return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
 }
 
-const CATEGORIES = ['Literature', 'Writing Tips', 'Book Reviews', 'Inspiration', 'Others']
-const RECENT_SLUGS = ['how-to-write-a-great-book', 'the-spiritual-essence-of-puri', 'why-reading-is-life-changing']
-const RELATED_SLUGS = ['a-review-of-modern-indian-literature', 'how-to-develop-a-reading-habit', 'books-a-friend-for-life']
+const stripHtml = (html = '') =>
+  html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 const ICON_PATHS = {
   book: <path d="M12 6.5C10 4.8 7 4.3 3 5v14c4-.7 7-.2 9 1.5 2-1.7 5-2.2 9-1.5V5c-4-.7-7-.2-9 1.5Zm0 0v14" />,
@@ -100,21 +36,36 @@ const Icon = ({ name }) => (
 )
 
 const SHARE = [
-  { key: 'facebook', label: 'Facebook', mark: 'f', url: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-  { key: 'x', label: 'X', mark: '𝕏', url: (u, t) => `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
-  { key: 'linkedin', label: 'LinkedIn', mark: 'in', url: (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
-  {
-    key: 'whatsapp', label: 'WhatsApp', url: (u, t) => `https://wa.me/?text=${t}%20${u}`,
-    path: 'M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Zm-3 4.5c.3 0 .6 0 .8.5l.8 1.9-.7 1c.8 1.6 2 2.7 3.7 3.5l.8-1 2 .9c0 1.200-1 2.200-2.200 2.200-3.700-.2-7-3.600-7-6.700 0-1.200.9-2.300 1.800-2.300Z',
-  },
-  {
-    key: 'telegram', label: 'Telegram', url: (u, t) => `https://t.me/share/url?url=${u}&text=${t}`,
-    path: 'M21 4 3 11.5l5 1.8L18 7l-7.500 7.500-.3 4.500 2.800-3 4 3L21 4Z',
-  },
+  { key: 'facebook', label: 'Facebook', url: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`, path: 'M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14A28 28 0 0 0 14.64 2C11.93 2 10 3.66 10 6.7v2.8H7v4h3V22h4v-8.5Z' },
+  { key: 'x', label: 'X', url: (u, t) => `https://twitter.com/intent/tweet?url=${u}&text=${t}`, mark: '𝕏' },
+  { key: 'linkedin', label: 'LinkedIn', url: (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}`, path: 'M6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3ZM5 10h3v9H5v-9Zm5 0h2.9v1.3h.04c.4-.76 1.4-1.56 2.86-1.56 3.06 0 3.6 2 3.6 4.6V19h-3v-4.1c0-.98-.02-2.24-1.36-2.24-1.37 0-1.58 1.07-1.58 2.17V19H10v-9Z' },
+  { key: 'whatsapp', label: 'WhatsApp', url: (u, t) => `https://api.whatsapp.com/send?text=${t}%0A${u}`, path: 'M20 11.5A8.5 8.5 0 0 1 7.6 19l-3.6 1 1-3.5A8.5 8.5 0 1 1 20 11.5Zm-4.8 2.6c-.2-.1-1.3-.6-1.5-.7-.2-.1-.3-.1-.5.1-.1.2-.5.7-.7.8-.1.1-.2.1-.4 0a6.9 6.9 0 0 1-3.2-2.8c-.2-.3.2-.3.6-1 .1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.1 1.6 2.5 3.9 3.4 2.3.9 2.3.6 2.7.6.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1-.1-.1-.2-.2-.4-.3Z' },
 ]
 
-/* Keeps the sidebar on screen with JavaScript. CSS position: sticky can be broken by
-   parent styles in the app (overflow, transform, custom scroll wrappers); this is not. */
+const GlowingBook = () => (
+  <svg className="ArticleDetailsMain__book" viewBox="0 0 180 120" aria-hidden="true">
+    <defs>
+      <radialGradient id="bookGlow" cx="50%" cy="62%" r="48%">
+        <stop offset="0%" stopColor="#ffe785" stopOpacity="0.95" />
+        <stop offset="65%" stopColor="#f5b81f" stopOpacity="0.25" />
+        <stop offset="100%" stopColor="#f5b81f" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <ellipse cx="90" cy="68" rx="74" ry="44" fill="url(#bookGlow)" />
+    <path d="M90 52C70 36 42 36 18 46L10 88c28-9 56-7 80 8 24-15 52-17 80-8l-8-42c-24-10-52-10-72 6Z" fill="#e9a91b" />
+    <path d="M90 54C71 40 46 40 24 49L18 82c26-8 52-5 72 9 20-14 46-17 72-9l-6-33c-22-9-47-9-66 5Z" fill="#fff6da" />
+    <path d="M90 54v37M32 58c18-5 36-3 51 6M30 68c18-4 36-2 52 7M148 58c-18-5-36-3-51 6M150 68c-18-4-36-2-52 7"
+      fill="none" stroke="#d99a16" strokeWidth="1.5" strokeLinecap="round" />
+    <g fill="#ffe89e">
+      <path d="M90 12 92 22 102 24 92 26 90 36 88 26 78 24 88 22Z" />
+      <circle cx="58" cy="24" r="2.2" />
+      <circle cx="122" cy="22" r="2.2" />
+      <circle cx="70" cy="38" r="1.5" />
+      <circle cx="110" cy="36" r="1.5" />
+    </g>
+  </svg>
+)
+
 const usePinnedSidebar = (rootRef, columnRef, boxRef, key) => {
   useEffect(() => {
     const root = rootRef.current
@@ -122,48 +73,41 @@ const usePinnedSidebar = (rootRef, columnRef, boxRef, key) => {
     const box = boxRef.current
     if (!root || !column || !box) return undefined
 
+    const mq = window.matchMedia('(max-width: 920px)')
     const reset = () => {
       box.style.position = ''
       box.style.top = ''
-      box.style.bottom = ''
       box.style.left = ''
       box.style.width = ''
     }
 
     const update = () => {
-      /* tablet and mobile: the sidebar sits below the article */
-      if (window.matchMedia('(max-width: 920px)').matches) return reset()
-
-      const top = parseFloat(window.getComputedStyle(root).getPropertyValue('--sticky-top')) || 100
-      const area = column.getBoundingClientRect()
-      const height = box.offsetHeight
-
-      if (area.top >= top) return reset() // not reached yet
-
-      if (area.bottom <= top + height) {
-        // end of the article column: rest at the bottom
+      if (mq.matches) {
         reset()
-        box.style.position = 'absolute'
-        box.style.bottom = '0'
-        box.style.width = '100%'
-        return undefined
+        return
       }
+      const gap = 96
+      const colRect = column.getBoundingClientRect()
+      const rootRect = root.getBoundingClientRect()
+      const boxH = box.offsetHeight
+      const maxTop = rootRect.bottom - boxH
 
-      box.style.position = 'fixed'
-      box.style.bottom = ''
-      box.style.top = `${top}px`
-      box.style.left = `${area.left}px`
-      box.style.width = `${area.width}px`
-
-      /* a transformed parent shifts "fixed" elements, so measure and correct */
-      const real = box.getBoundingClientRect()
-      if (Math.abs(real.top - top) > 1) box.style.top = `${2 * top - real.top}px`
-      if (Math.abs(real.left - area.left) > 1) box.style.left = `${2 * area.left - real.left}px`
-      return undefined
+      if (colRect.top >= gap) {
+        reset()
+      } else if (maxTop <= gap) {
+        box.style.position = 'fixed'
+        box.style.top = `${maxTop}px`
+        box.style.left = `${colRect.left}px`
+        box.style.width = `${colRect.width}px`
+      } else {
+        box.style.position = 'fixed'
+        box.style.top = `${gap}px`
+        box.style.left = `${colRect.left}px`
+        box.style.width = `${colRect.width}px`
+      }
     }
 
     update()
-    /* "true" also catches scrolling inside a wrapper element, not only the window */
     window.addEventListener('scroll', update, true)
     window.addEventListener('resize', update)
     const observer = new ResizeObserver(update)
@@ -178,76 +122,157 @@ const usePinnedSidebar = (rootRef, columnRef, boxRef, key) => {
   }, [rootRef, columnRef, boxRef, key])
 }
 
-/* open book with rays of light, drawn in SVG so it needs no image file */
-const GlowingBook = () => (
-  <svg className="ArticleDetailsMain__promoArt" viewBox="0 0 300 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    <defs>
-      <radialGradient id="ArticleDetailsMainGlow">
-        <stop offset="0" stopColor="#fff6c9" />
-        <stop offset="0.3" stopColor="#ffc43d" stopOpacity="0.75" />
-        <stop offset="1" stopColor="#ffb000" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    <ellipse cx="150" cy="105" rx="135" ry="100" fill="url(#ArticleDetailsMainGlow)" />
-    <g stroke="#ffe08a" strokeWidth="1.4" strokeLinecap="round" opacity="0.8">
-      <path d="M150 105 82 30M150 105l-40-90M150 105l-8-100M150 105l28-96M150 105l58-80M150 105l90-52M150 105 52 66" />
-    </g>
-    <g fill="#fff3b0">
-      <circle cx="96" cy="38" r="2.5" /><circle cx="134" cy="16" r="2" /><circle cx="184" cy="30" r="3" />
-      <circle cx="220" cy="62" r="2" /><circle cx="72" cy="80" r="1.8" /><circle cx="160" cy="54" r="2" />
-    </g>
-    <rect x="46" y="146" width="208" height="14" rx="3" fill="#8a3b12" />
-    <rect x="56" y="134" width="188" height="12" rx="3" fill="#b5651d" />
-    <path d="M150 112c-24-20-62-22-96-10l-6 34c36-9 76-7 102 9 26-16 66-18 102-9l-6-34c-34-12-72-10-96 10Z" fill="#d99a16" />
-    <path d="M150 112c-22-18-56-22-88-12l-5 29c32-7 68-5 93 10 25-15 61-17 93-10l-5-29c-32-10-66-6-88 12Z" fill="#fff3d1" />
-    <path d="M150 112v26M70 109c20-4 45-2 64 8M68 119c20-3 46-1 66 8M230 109c-20-4-45-2-64 8M232 119c-20-3-46-1-66 8"
-      fill="none" stroke="#d99a16" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-)
-
-const readSlugFromUrl = () => {
-  const parts = window.location.pathname.split('/').filter(Boolean)
-  return parts[0] === 'blog' ? parts[1] : undefined
-}
-
-/* Pass a slug prop (for example from useParams), or it is read from /blog/:slug */
-const ArticleDetailsMain = ({ slug }) => {
-  const currentSlug = slug || readSlugFromUrl()
-  const article = currentSlug ? ALL_ARTICLES.find((a) => a.slug === currentSlug) : ALL_ARTICLES[0]
+const ArticleDetailsMain = ({ onArticleLoaded }) => {
+  const { slug } = useParams()
+  const [article, setArticle] = useState(null)
+  const [recentArticles, setRecentArticles] = useState([])
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const rootRef = useRef(null)
+  const columnRef = useRef(null)
+  const boxRef = useRef(null)
 
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [currentSlug])
+    let active = true
 
-  const columnRef = useRef(null)
-  const boxRef = useRef(null)
-  usePinnedSidebar(rootRef, columnRef, boxRef, currentSlug)
+    const loadDetails = async () => {
+      try {
+        setLoading(true)
+        const [artRes, listRes, catRes] = await Promise.allSettled([
+          slug
+            ? API.get(`/articles/${encodeURIComponent(slug)}`)
+            : API.get('/articles', { params: { status: 'Published', limit: 1, includeStats: 'false' } }),
+          API.get('/articles', {
+            params: { status: 'Published', limit: 8, fields: 'summary', includeStats: 'false' },
+          }),
+          API.get('/articles/categories'),
+        ])
+
+        if (!active) return
+
+        let mainArt = null
+        if (artRes.status === 'fulfilled' && artRes.value?.data?.success) {
+          const d = artRes.value.data.data
+          mainArt = Array.isArray(d) ? d[0] : d
+        }
+        setArticle(mainArt)
+        if (onArticleLoaded) onArticleLoaded(mainArt)
+
+        if (listRes.status === 'fulfilled' && listRes.value?.data?.success) {
+          const others = (listRes.value.data.data || []).filter(
+            (a) => String(a._id) !== String(mainArt?._id)
+          )
+          setRecentArticles(others)
+        }
+
+        if (catRes.status === 'fulfilled' && catRes.value?.data?.success) {
+          const cats = (catRes.value.data.data || []).map((c) => c.category || c.name).filter(Boolean)
+          setCategories(cats)
+        }
+      } catch (err) {
+        console.error('Failed to load article details:', err)
+        if (active) setArticle(null)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadDetails()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
+  usePinnedSidebar(rootRef, columnRef, boxRef, `${slug || ''}-${article?._id || ''}`)
+
+  // Sync SEO & Open Graph meta tags (title, description, keywords, og:image, og:url)
+  useEffect(() => {
+    if (!article) return
+    const prevTitle = document.title
+    const pageTitle = article.metaTitle || article.title || prevTitle
+    const pageDesc = article.metaDescription || article.shortDescription || ''
+    const pageImg = resolveMediaUrl(article.featuredImage, IMAGES[0])
+    const pageUrl = window.location.href
+
+    document.title = pageTitle
+
+    const setMetaTag = (attr, key, content) => {
+      if (!content) return
+      let tag = document.querySelector(`meta[${attr}="${key}"]`)
+      if (!tag) {
+        tag = document.createElement('meta')
+        tag.setAttribute(attr, key)
+        document.head.appendChild(tag)
+      }
+      tag.setAttribute('content', content)
+    }
+
+    setMetaTag('name', 'description', pageDesc)
+    if (Array.isArray(article.metaKeywords) && article.metaKeywords.length > 0) {
+      setMetaTag('name', 'keywords', article.metaKeywords.join(', '))
+    }
+
+    setMetaTag('property', 'og:type', 'article')
+    setMetaTag('property', 'og:title', pageTitle)
+    setMetaTag('property', 'og:description', pageDesc)
+    setMetaTag('property', 'og:image', pageImg)
+    setMetaTag('property', 'og:url', pageUrl)
+    setMetaTag('name', 'twitter:card', 'summary_large_image')
+    setMetaTag('name', 'twitter:title', pageTitle)
+    setMetaTag('name', 'twitter:description', pageDesc)
+    setMetaTag('name', 'twitter:image', pageImg)
+
+    return () => {
+      document.title = prevTitle
+    }
+  }, [article])
+
+  if (loading) {
+    return (
+      <section className="ArticleDetailsMain">
+        <div className="ArticleDetailsMain__container ArticleDetailsMain__missing">
+          <p className="ArticleDetailsMain__text">Loading article...</p>
+        </div>
+      </section>
+    )
+  }
 
   if (!article) {
     return (
       <section className="ArticleDetailsMain">
         <div className="ArticleDetailsMain__container ArticleDetailsMain__missing">
           <h1 className="ArticleDetailsMain__title">Article not found</h1>
-          <a className="ArticleDetailsMain__back" href="/blog"><Icon name="back" /> Back to Articles</a>
+          <Link className="ArticleDetailsMain__back" to="/article"><Icon name="back" /> Back to Articles</Link>
         </div>
       </section>
     )
   }
 
-  const content = CONTENT[article.slug]
-  const bySlug = (list) => list.map((s) => ALL_ARTICLES.find((a) => a.slug === s)).filter(Boolean)
-  /* never list the article that is already open */
-  const fill = (preferred, count) =>
-    [...bySlug(preferred), ...ALL_ARTICLES]
-      .filter((a, i, list) => a.slug !== article.slug && list.indexOf(a) === i)
-      .slice(0, count)
+  const wordCount = stripHtml(article.content || article.shortDescription || '').split(/\s+/).filter(Boolean).length
+  const readTime = `${Math.max(1, Math.ceil(wordCount / 180))} min read`
+  const heroImage = resolveMediaUrl(article.featuredImage, IMAGES[0])
+  const related = recentArticles.slice(0, 3)
+  const recent = recentArticles.slice(0, 3)
+  const canonicalUrl = `${window.location.origin}/article/${article.slug || article._id}`
+  const shareEndpointUrl =
+    BASE_URL && BASE_URL.startsWith('http')
+      ? `${BASE_URL}/api/articles/share/${article.slug || article._id}`
+      : canonicalUrl
+  const shareUrl = encodeURIComponent(shareEndpointUrl)
+  const shareTitle = encodeURIComponent(article.metaTitle || article.title)
 
-  const recent = fill(RECENT_SLUGS, 3)
-  const related = fill(RELATED_SLUGS, 3)
-  const shareUrl = encodeURIComponent(window.location.href)
-  const shareTitle = encodeURIComponent(article.title)
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(canonicalUrl)
+      setCopiedLink(true)
+      setTimeout(() => setCopiedLink(false), 2000)
+    } catch (e) {
+      // ignore clipboard fallback
+    }
+  }
 
   return (
     <section className="ArticleDetailsMain" ref={rootRef}>
@@ -255,129 +280,173 @@ const ArticleDetailsMain = ({ slug }) => {
         <div className="ArticleDetailsMain__layout">
           {/* ===== LEFT: article + related ===== */}
           <div className="ArticleDetailsMain__main">
-          <article className="ArticleDetailsMain__article">
-            <div className="ArticleDetailsMain__hero">
-              <img className="ArticleDetailsMain__heroImage" src={article.image} alt={article.title} />
-              <time className="ArticleDetailsMain__date" dateTime={article.date}>
-                <Icon name="calendar" /> {formatDate(article.date)}
-              </time>
-              <span className="ArticleDetailsMain__badge"><Icon name="book" /> {article.category}</span>
-            </div>
-
-            <div className="ArticleDetailsMain__content">
-              <h1 className="ArticleDetailsMain__title">{article.title}</h1>
-
-              <div className="ArticleDetailsMain__bar">
-                <ul className="ArticleDetailsMain__meta">
-                  <li><Icon name="user" /> By {content?.author || 'Lekhani Team'}</li>
-                  {content && <li><Icon name="clock" /> {content.readTime}</li>}
-                  {content && <li><Icon name="eye" /> {content.views}</li>}
-                </ul>
-                <div className="ArticleDetailsMain__share">
-                  {SHARE.map((item) => (
-                    <a key={item.key} className={`ArticleDetailsMain__social ArticleDetailsMain__social--${item.key}`}
-                      href={item.url(shareUrl, shareTitle)} target="_blank" rel="noopener noreferrer"
-                      aria-label={`Share on ${item.label}`}>
-                      {item.path ? (
-                        <svg className="ArticleDetailsMain__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d={item.path} />
-                        </svg>
-                      ) : item.mark}
-                    </a>
-                  ))}
-                </div>
+            <article className="ArticleDetailsMain__article">
+              <div className="ArticleDetailsMain__hero">
+                <img className="ArticleDetailsMain__heroImage" src={heroImage} alt={article.title} />
+                <time className="ArticleDetailsMain__date" dateTime={article.createdAt}>
+                  <Icon name="calendar" /> {formatDate(article.createdAt)}
+                </time>
+                <span className="ArticleDetailsMain__badge"><Icon name="book" /> {article.category}</span>
               </div>
 
-              <p className="ArticleDetailsMain__text">{content?.intro || article.excerpt}</p>
+              <div className="ArticleDetailsMain__content">
+                <h1 className="ArticleDetailsMain__title">{article.title}</h1>
 
-              {content?.sections.map(([heading, body]) => (
-                <div className="ArticleDetailsMain__section" key={heading}>
-                  <h2 className="ArticleDetailsMain__heading">{heading}</h2>
-                  <p className="ArticleDetailsMain__text">{body}</p>
+                <div className="ArticleDetailsMain__bar">
+                  <ul className="ArticleDetailsMain__meta">
+                    <li><Icon name="user" /> By {article.author || 'Lekhani Team'}</li>
+                    <li><Icon name="clock" /> {readTime}</li>
+                    <li><Icon name="eye" /> {article.views || 0} views</li>
+                  </ul>
+                  <div className="ArticleDetailsMain__share">
+                    {SHARE.map((item) => (
+                      <a key={item.key} className={`ArticleDetailsMain__social ArticleDetailsMain__social--${item.key}`}
+                        href={item.url(shareUrl, shareTitle)} target="_blank" rel="noopener noreferrer"
+                        aria-label={`Share on ${item.label}`} title={`Share on ${item.label}`}>
+                        {item.path ? (
+                          <svg className="ArticleDetailsMain__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d={item.path} />
+                          </svg>
+                        ) : item.mark}
+                      </a>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="ArticleDetailsMain__social ArticleDetailsMain__social--copy"
+                      aria-label="Copy article link"
+                      title={copiedLink ? 'Link copied!' : 'Copy article link'}
+                    >
+                      {copiedLink ? '✓' : '🔗'}
+                    </button>
+                  </div>
                 </div>
-              ))}
 
-              {!content && <p className="ArticleDetailsMain__soon">The full article is coming soon.</p>}
+                {article.shortDescription && (
+                  <p className="ArticleDetailsMain__text" style={{ fontWeight: 500 }}>
+                    {article.shortDescription}
+                  </p>
+                )}
 
-              {content?.quote && (
-                <blockquote className="ArticleDetailsMain__quote">
-                  <p>“{content.quote.text}”</p>
-                  <cite>— {content.quote.by}</cite>
-                </blockquote>
-              )}
-            </div>
-          </article>
+                {article.content && (
+                  <div
+                    className="ArticleDetailsMain__text"
+                    dangerouslySetInnerHTML={{ __html: article.content }}
+                  />
+                )}
+
+                {Array.isArray(article.metaKeywords) && article.metaKeywords.length > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: '8px',
+                      marginTop: '20px',
+                      paddingTop: '16px',
+                      borderTop: '1px solid #e2e8f0',
+                    }}
+                  >
+                    {article.metaKeywords.map((kw, idx) => (
+                      <Link
+                        key={idx}
+                        to={`/article?search=${encodeURIComponent(kw)}`}
+                        style={{
+                          padding: '4px 12px',
+                          borderRadius: '999px',
+                          background: '#f1f5f9',
+                          color: '#0f172a',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        #{kw}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
 
             {/* ===== Related ===== */}
-            <div className="ArticleDetailsMain__related">
-              <h2 className="ArticleDetailsMain__relatedHeading"><span><Icon name="book" /> Related Articles</span></h2>
-              <div className="ArticleDetailsMain__grid">
-                {related.map((item) => (
-                  <a className="ArticleDetailsMain__card" href={`/blog/${item.slug}`} key={item.slug}>
-                    <span className="ArticleDetailsMain__cardMedia">
-                      <img src={item.image} alt="" loading="lazy" />
-                    </span>
-                    <span className="ArticleDetailsMain__cardBody">
-                      <strong className="ArticleDetailsMain__cardTitle">{item.title}</strong>
-                      <span className="ArticleDetailsMain__cardFooter">
-                        <span><Icon name="calendar" /> {formatDate(item.date)}</span>
-                        <b>Read More <Icon name="arrow" /></b>
+            {related.length > 0 && (
+              <div className="ArticleDetailsMain__related">
+                <h2 className="ArticleDetailsMain__relatedHeading"><span><Icon name="book" /> Related Articles</span></h2>
+                <div className="ArticleDetailsMain__grid">
+                  {related.map((item, idx) => (
+                    <Link className="ArticleDetailsMain__card" to={`/article/${item.slug || item._id}`} key={item._id}>
+                      <span className="ArticleDetailsMain__cardMedia">
+                        <img src={resolveMediaUrl(item.featuredImage, IMAGES[idx % IMAGES.length])} alt={item.title} loading="lazy" />
                       </span>
-                    </span>
-                  </a>
-                ))}
+                      <span className="ArticleDetailsMain__cardBody">
+                        <strong className="ArticleDetailsMain__cardTitle">{item.title}</strong>
+                        <span className="ArticleDetailsMain__cardFooter">
+                          <span><Icon name="calendar" /> {formatDate(item.createdAt)}</span>
+                          <b>Read More <Icon name="arrow" /></b>
+                        </span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <Link className="ArticleDetailsMain__back" to="/article"><Icon name="back" /> Back to Articles</Link>
               </div>
-              <a className="ArticleDetailsMain__back" href="/blog"><Icon name="back" /> Back to Articles</a>
-            </div>
+            )}
           </div>
 
           {/* ===== RIGHT: sticky sidebar ===== */}
           <aside className="ArticleDetailsMain__sidebar" ref={columnRef}>
             <div className="ArticleDetailsMain__sticky" ref={boxRef}>
-            <div className="ArticleDetailsMain__panel">
-              <h3 className="ArticleDetailsMain__panelTitle"><Icon name="book" /> Categories</h3>
-              <ul className="ArticleDetailsMain__list">
-                {CATEGORIES.map((name) => (
-                  <li key={name}>
-                    <a href={`/blog?category=${encodeURIComponent(name)}`}
-                      className={`ArticleDetailsMain__category ${name === article.category ? 'ArticleDetailsMain__category--active' : ''}`}>
-                      <Icon name="chat" />
-                      <span>{name}</span>
-                      <Icon name="arrow" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              {categories.length > 0 && (
+                <div className="ArticleDetailsMain__panel">
+                  <h3 className="ArticleDetailsMain__panelTitle"><Icon name="book" /> Categories</h3>
+                  <ul className="ArticleDetailsMain__list">
+                    {categories.map((name) => (
+                      <li key={name}>
+                        <Link
+                          to={`/article?category=${encodeURIComponent(name)}`}
+                          className={`ArticleDetailsMain__category ${name === article.category ? 'ArticleDetailsMain__category--active' : ''}`}
+                        >
+                          <Icon name="chat" />
+                          <span>{name}</span>
+                          <Icon name="arrow" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-            <div className="ArticleDetailsMain__promo">
-              <h3 className="ArticleDetailsMain__promoTitle">Read More <span>Grow More</span></h3>
-              <p>Books open the door<br />to a brighter future.</p>
-              <GlowingBook />
-              <a className="ArticleDetailsMain__explore" href="/blog">Explore More <Icon name="arrow" /></a>
-            </div>
+              <div className="ArticleDetailsMain__promo">
+                <h3 className="ArticleDetailsMain__promoTitle">Read More <span>Grow More</span></h3>
+                <p>Books open the door<br />to a brighter future.</p>
+                <GlowingBook />
+                <Link className="ArticleDetailsMain__explore" to="/article">Explore More <Icon name="arrow" /></Link>
+              </div>
 
-            <div className="ArticleDetailsMain__panel ArticleDetailsMain__recent">
-              <h3 className="ArticleDetailsMain__recentTitle"><Icon name="star" /> Recent Articles</h3>
-              <ul className="ArticleDetailsMain__list">
-                {recent.map((item) => (
-                  <li key={item.slug}>
-                    <a className="ArticleDetailsMain__recentItem" href={`/blog/${item.slug}`}>
-                      <img src={item.image} alt="" loading="lazy" />
-                      <span>
-                        <strong>{item.title}</strong>
-                        <small><Icon name="calendar" /> {formatDate(item.date)}</small>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+              {recent.length > 0 && (
+                <div className="ArticleDetailsMain__panel ArticleDetailsMain__recent">
+                  <h3 className="ArticleDetailsMain__recentTitle"><Icon name="star" /> Recent Articles</h3>
+                  <ul className="ArticleDetailsMain__list">
+                    {recent.map((item, idx) => (
+                      <li key={item._id}>
+                        <Link className="ArticleDetailsMain__recentItem" to={`/article/${item.slug || item._id}`}>
+                          <img src={resolveMediaUrl(item.featuredImage, IMAGES[idx % IMAGES.length])} alt={item.title} loading="lazy" />
+                          <span>
+                            <strong>{item.title}</strong>
+                            <small><Icon name="calendar" /> {formatDate(item.createdAt)}</small>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </aside>
         </div>
-
       </div>
+
       <svg className="ArticleDetailsMain__wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 12C220 62 420 60 720 60S1220 62 1440 8v52H0Z" fill="#f5b81f" />
         <path d="M0 34c220 30 440 26 720 26s500 4 720-30v30H0Z" fill="#06213f" />

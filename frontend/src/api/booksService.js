@@ -1,4 +1,5 @@
 import API, { resolveMediaUrl } from "./axios";
+import { fetchShopCatalog } from "../utils/shopCache";
 
 export const normalizeBook = (b) => {
   if (!b) return null;
@@ -87,28 +88,15 @@ export const fetchAllCatalogBooks = async (forceRefresh = false) => {
     return catalogCache;
   }
   try {
-    const [booksRes, postingRes] = await Promise.allSettled([
-      API.get("/books", { params: { limit: 100 } }),
-      API.get("/book-posting", { params: { limit: 100 } }),
-    ]);
-
+    const catalog = await fetchShopCatalog({ force: forceRefresh });
     const map = new Map();
-    const ingest = (list) => {
-      if (Array.isArray(list)) {
-        list.forEach((item) => {
-          if (item && (item._id || item.id)) {
-            const formatted = normalizeBook(item);
-            if (formatted) map.set(formatted.id, formatted);
-          }
-        });
-      }
-    };
-
-    if (booksRes.status === "fulfilled" && booksRes.value?.data?.data) {
-      ingest(booksRes.value.data.data);
-    }
-    if (postingRes.status === "fulfilled" && postingRes.value?.data?.data) {
-      ingest(postingRes.value.data.data);
+    if (Array.isArray(catalog?.books)) {
+      catalog.books.forEach((item) => {
+        if (item && (item._id || item.id)) {
+          const formatted = normalizeBook(item);
+          if (formatted) map.set(formatted.id, formatted);
+        }
+      });
     }
 
     catalogCache = Array.from(map.values());
@@ -132,6 +120,8 @@ export const fetchFeaturedBooks = async () => {
         featured: "true",
         status: "Published",
         limit: 100,
+        fields: "summary",
+        includeStats: "false",
       },
     });
 
@@ -155,36 +145,12 @@ export const fetchFeaturedBooks = async () => {
       postingRes.data.data.forEach(addUnique);
     }
 
-    // 2. Also check /books in case books were added there
-    try {
-      const booksRes = await API.get("/books", {
-        params: {
-          featured: "true",
-          status: "Published",
-          limit: 100,
-        },
-      });
-
-      if (booksRes.data?.success && Array.isArray(booksRes.data.data)) {
-        booksRes.data.data.forEach(addUnique);
-      }
-    } catch (e) {
-      // Ignore fallback errors
-    }
-
-    // 3. If fewer than 16 books exist, supplement with top published books to keep grid attractive
+    // 2. Supplement with published books from shared catalog cache if fewer than 16 books exist
     if (list.length < 16) {
       try {
-        const [fallbackPosting, fallbackBooks] = await Promise.allSettled([
-          API.get("/book-posting", { params: { status: "Published", limit: 50 } }),
-          API.get("/books", { params: { status: "Published", limit: 50 } }),
-        ]);
-
-        if (fallbackPosting.status === "fulfilled" && Array.isArray(fallbackPosting.value?.data?.data)) {
-          fallbackPosting.value.data.data.forEach(addUnique);
-        }
-        if (fallbackBooks.status === "fulfilled" && Array.isArray(fallbackBooks.value?.data?.data)) {
-          fallbackBooks.value.data.data.forEach(addUnique);
+        const catalog = await fetchShopCatalog();
+        if (Array.isArray(catalog?.books)) {
+          catalog.books.forEach(addUnique);
         }
       } catch (e) {
         // Ignore fallback errors
