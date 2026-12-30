@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   FaShieldAlt,
@@ -15,6 +16,8 @@ import {
   FaBookOpen,
   FaExpand,
   FaChevronDown,
+  FaChevronLeft,
+  FaChevronRight,
 } from "react-icons/fa";
 import "./HomeBook.css";
 import { fetchFeaturedBooks } from "../../api/booksService";
@@ -26,6 +29,8 @@ import {
 
 const FALLBACK_COVER =
   "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=800&q=85";
+
+const BOOKS_PER_PAGE = 8;
 
 const handleImageError = (e) => {
   e.currentTarget.onerror = null;
@@ -94,7 +99,10 @@ const BookDescription = ({ text }) => {
       <p
         ref={ref}
         id="hb-modal-desc"
-        className={`hb-modal__desc ${expanded ? "" : "hb-modal__desc--clamped"}`}
+        className={`hb-modal__desc ${
+          expanded ? "hb-modal__desc--open" : "hb-modal__desc--clamped"
+        }`}
+        tabIndex={expanded ? 0 : undefined}
       >
         {cleanText}
       </p>
@@ -103,7 +111,10 @@ const BookDescription = ({ text }) => {
         <button
           type="button"
           className="hb-modal__more-btn"
-          onClick={() => setExpanded((prev) => !prev)}
+          onClick={() => {
+            if (expanded && ref.current) ref.current.scrollTop = 0;
+            setExpanded(!expanded);
+          }}
           aria-expanded={expanded}
           aria-controls="hb-modal-desc"
         >
@@ -124,7 +135,8 @@ const HomeBook = () => {
   const [addedMap, setAddedMap] = useState({});
   const [modalBook, setModalBook] = useState(null);
   const [zoomed, setZoomed] = useState(false);
-  const [imageInfo, setImageInfo] = useState({ id: null, ratio: 0.75 });
+  const [page, setPage] = useState(1);
+  const featuredRef = useRef(null);
   const [toastMessage, setToastMessage] = useState("");
   const toastTimerRef = useRef(null);
 
@@ -232,8 +244,17 @@ const HomeBook = () => {
     modalBook?.originalPrice || modalBook?.oldPrice || 0
   );
 
-  // width / height of the open book's image, used to size the image panel
-  const imageRatio = imageInfo.id === modalBook?.id ? imageInfo.ratio : 0.75;
+  const totalPages = Math.max(1, Math.ceil(books.length / BOOKS_PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const pageBooks = books.slice(
+    (currentPage - 1) * BOOKS_PER_PAGE,
+    currentPage * BOOKS_PER_PAGE
+  );
+
+  const goToPage = (next) => {
+    setPage(next);
+    featuredRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <section className="home-book">
@@ -258,7 +279,7 @@ const HomeBook = () => {
       </div>
 
       {(loading || books.length > 0) && (
-        <div className="home-book__featured">
+        <div className="home-book__featured" ref={featuredRef}>
           <div className="home-book__featured-head">
             <div>
               <span className="home-book__eyebrow">OUR CURATED COLLECTION</span>
@@ -280,7 +301,7 @@ const HomeBook = () => {
           <div className="home-book__carousel-wrapper" id="home-book-collection">
             <div className="home-book__grid">
               {loading
-                ? Array.from({ length: 8 }).map((_, idx) => (
+                ? Array.from({ length: BOOKS_PER_PAGE }).map((_, idx) => (
                     <article
                       className="home-book__card home-book__card--skeleton"
                       key={`skel-${idx}`}
@@ -293,7 +314,7 @@ const HomeBook = () => {
                       </div>
                     </article>
                   ))
-                : books.slice(0, 8).map((book) => {
+                : pageBooks.map((book) => {
                     const isWished = isInWishlist(book.id);
                     const isAdded = Boolean(addedMap[book.id]);
                     const price = Number(book.price || 0);
@@ -415,14 +436,53 @@ const HomeBook = () => {
                   })}
             </div>
           </div>
+
+          {!loading && totalPages > 1 && (
+            <nav className="home-book__pagination" aria-label="Featured books pages">
+              <button
+                type="button"
+                className="home-book__page-btn"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                aria-label="Previous page"
+              >
+                <FaChevronLeft />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (number) => (
+                  <button
+                    type="button"
+                    key={number}
+                    className={`home-book__page-btn ${
+                      number === currentPage ? "is-active" : ""
+                    }`}
+                    onClick={() => goToPage(number)}
+                    aria-current={number === currentPage ? "page" : undefined}
+                  >
+                    {number}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                className="home-book__page-btn"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                aria-label="Next page"
+              >
+                <FaChevronRight />
+              </button>
+            </nav>
+          )}
         </div>
       )}
 
-      {modalBook && (
+      {modalBook && createPortal(
         <div className="hb-modal__backdrop" onClick={closeModal}>
           <div
             className="hb-modal__container"
-            style={{ "--hb-ratio": imageRatio }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hb-modal-title"
@@ -440,34 +500,16 @@ const HomeBook = () => {
             <div className="hb-modal__grid">
               <button
                 type="button"
-                className={`hb-modal__media ${
-                  imageRatio > 1.1 ? "hb-modal__media--wide" : ""
-                }`}
+                className="hb-modal__media"
                 onClick={() => setZoomed(true)}
                 aria-label="View full image"
               >
                 {/* blurred copy fills the empty space around the full image */}
                 <img
                   src={modalBook.image || FALLBACK_COVER}
-                  alt=""
-                  aria-hidden="true"
-                  className="hb-modal__img-glow"
-                  onError={handleImageError}
-                />
-                <img
-                  src={modalBook.image || FALLBACK_COVER}
                   alt={`Cover of ${modalBook.title}`}
                   className="hb-modal__img"
                   key={modalBook.id}
-                  onLoad={(e) => {
-                    const { naturalWidth, naturalHeight } = e.currentTarget;
-                    if (naturalHeight) {
-                      setImageInfo({
-                        id: modalBook.id,
-                        ratio: naturalWidth / naturalHeight,
-                      });
-                    }
-                  }}
                   onError={handleImageError}
                 />
                 <span className="hb-modal__zoom-hint">
@@ -536,7 +578,7 @@ const HomeBook = () => {
                     </div>
                   </div>
 
-                  <BookDescription text={modalBook.description} />
+                  <BookDescription key={modalBook.id} text={modalBook.description} />
                 </div>
 
                 <div className="hb-modal__footer-actions">
@@ -587,7 +629,8 @@ const HomeBook = () => {
               </button>
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

@@ -26,6 +26,8 @@ import MyProfile from "./Components/MyProfile/MyProfile";
 import BookPosting from "./Components/BookPosting/BookPosting";
 
 import { isAdminAuthenticated } from "./api/axios";
+import AddArticle from "./Components/AddArticle/AddArticle";
+import ManageArticle from "./Components/ManageArticle/ManageArticle";
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -76,6 +78,10 @@ const App = () => {
 
           {/* Books */}
           <Route path="books" element={<Books />} />
+
+          <Route path="/articles/create" element={<AddArticle/>} />
+          <Route path="/articles/management" element={<ManageArticle/>} />
+
           <Route path="categories" element={<Categories />} />
           <Route path="book-posting" element={<BookPosting />} />
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import './ArticlePage.css'
 
 /* ---------- Images (change the number on any article to swap its picture) ---------- */
@@ -41,7 +41,7 @@ const RAW_ARTICLES = [
   ['2024-10-06', 'Book Reviews', 'Mystery Novels to Try', 'Twists that will keep you up past midnight...'],
 ]
 
-const ARTICLES = RAW_ARTICLES.map(([date, category, title, excerpt], index) => ({
+export const ARTICLES = RAW_ARTICLES.map(([date, category, title, excerpt], index) => ({
   id: index + 1,
   date,
   category,
@@ -89,13 +89,85 @@ const CATEGORIES = [
 
 const TABS = [{ name: 'All', label: 'All Articles', icon: 'book' }, ...CATEGORIES.filter((c) => c.name !== 'Others')]
 
+/* Keeps the sidebar on screen with JavaScript. CSS position: sticky can be broken by
+   parent styles in the app (overflow, transform, custom scroll wrappers); this is not. */
+const usePinnedSidebar = (rootRef, columnRef, boxRef, key) => {
+  useEffect(() => {
+    const root = rootRef.current
+    const column = columnRef.current
+    const box = boxRef.current
+    if (!root || !column || !box) return undefined
+
+    const reset = () => {
+      box.style.position = ''
+      box.style.top = ''
+      box.style.bottom = ''
+      box.style.left = ''
+      box.style.width = ''
+    }
+
+    const update = () => {
+      /* tablet and mobile: the sidebar is split above and below the cards */
+      if (window.matchMedia('(max-width: 860px)').matches) return reset()
+
+      const top = parseFloat(window.getComputedStyle(root).getPropertyValue('--sticky-top')) || 100
+      const area = column.getBoundingClientRect()
+      const height = box.offsetHeight
+
+      if (area.top >= top || height >= area.height) return reset() // not needed yet
+
+      if (area.bottom <= top + height) {
+        // end of the cards column: rest at the bottom
+        reset()
+        box.style.position = 'absolute'
+        box.style.bottom = '0'
+        box.style.width = '100%'
+        return undefined
+      }
+
+      box.style.position = 'fixed'
+      box.style.bottom = ''
+      box.style.top = `${top}px`
+      box.style.left = `${area.left}px`
+      box.style.width = `${area.width}px`
+
+      /* a transformed parent shifts "fixed" elements, so measure and correct */
+      const real = box.getBoundingClientRect()
+      if (Math.abs(real.top - top) > 1) box.style.top = `${2 * top - real.top}px`
+      if (Math.abs(real.left - area.left) > 1) box.style.left = `${2 * area.left - real.left}px`
+      return undefined
+    }
+
+    update()
+    /* "true" also catches scrolling inside a wrapper element, not only the window */
+    window.addEventListener('scroll', update, true)
+    window.addEventListener('resize', update)
+    const observer = new ResizeObserver(update)
+    observer.observe(column)
+
+    return () => {
+      window.removeEventListener('scroll', update, true)
+      window.removeEventListener('resize', update)
+      observer.disconnect()
+      reset()
+    }
+  }, [rootRef, columnRef, boxRef, key])
+}
+
 const ArticlePage = () => {
-  const [category, setCategory] = useState('All')
+  /* lets links such as /blog?category=Literature open with that filter */
+  const [category, setCategory] = useState(() => {
+    const wanted = new URLSearchParams(window.location.search).get('category')
+    return CATEGORIES.some((item) => item.name === wanted) ? wanted : 'All'
+  })
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
   const topRef = useRef(null)
+  const columnRef = useRef(null)
+  const boxRef = useRef(null)
+  usePinnedSidebar(topRef, columnRef, boxRef)
 
   const filtered = useMemo(() => {
     const text = query.trim().toLowerCase()
@@ -163,7 +235,7 @@ const ArticlePage = () => {
                     <div className="ArticlePage__body">
                       <h3 className="ArticlePage__title">{article.title}</h3>
                       <p className="ArticlePage__excerpt">{article.excerpt}</p>
-                      <a className="ArticlePage__more" href={`/blog/${article.slug}`}>
+                      <a className="ArticlePage__more" href={`/article-details/${article.slug}`}>
                         Read More <Icon name="arrow" />
                       </a>
                     </div>
@@ -173,10 +245,31 @@ const ArticlePage = () => {
             ) : (
               <p className="ArticlePage__empty">No articles found. Try another search or category.</p>
             )}
+
+            {/* ===== Pagination ===== */}
+            {totalPages > 1 && (
+              <nav className="ArticlePage__pagination" aria-label="Articles pagination">
+                <span className="ArticlePage__line" />
+                <div className="ArticlePage__pages">
+                  <button type="button" className="ArticlePage__page" onClick={() => goToPage(1)} disabled={page === 1} aria-label="First page"><Icon name="first" /></button>
+                  <button type="button" className="ArticlePage__page" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Previous page"><Icon name="left" /></button>
+                  {pages.map((n) => (
+                    <button key={n} type="button" onClick={() => goToPage(n)} aria-current={n === page ? 'page' : undefined}
+                      className={`ArticlePage__page ${n === page ? 'ArticlePage__page--active' : ''}`}>
+                      {n}
+                    </button>
+                  ))}
+                  <button type="button" className="ArticlePage__page" onClick={() => goToPage(page + 1)} disabled={page === totalPages} aria-label="Next page"><Icon name="right" /></button>
+                  <button type="button" className="ArticlePage__page" onClick={() => goToPage(totalPages)} disabled={page === totalPages} aria-label="Last page"><Icon name="last" /></button>
+                </div>
+                <span className="ArticlePage__line ArticlePage__line--right" />
+              </nav>
+            )}
           </div>
 
           {/* ===== RIGHT: sticky sidebar ===== */}
-          <aside className="ArticlePage__sidebar">
+          <aside className="ArticlePage__sidebar" ref={columnRef}>
+            <div className="ArticlePage__sticky" ref={boxRef}>
             <form className="ArticlePage__search" role="search" onSubmit={(e) => e.preventDefault()}>
               <input className="ArticlePage__searchInput" type="search" value={query}
                 onChange={(e) => {
@@ -221,28 +314,10 @@ const ArticlePage = () => {
                   fill="none" stroke="#d99a16" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </div>
+            </div>
           </aside>
         </div>
 
-        {/* ===== Pagination ===== */}
-        {totalPages > 1 && (
-          <nav className="ArticlePage__pagination" aria-label="Articles pagination">
-            <span className="ArticlePage__line" />
-            <div className="ArticlePage__pages">
-              <button type="button" className="ArticlePage__page" onClick={() => goToPage(1)} disabled={page === 1} aria-label="First page"><Icon name="first" /></button>
-              <button type="button" className="ArticlePage__page" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Previous page"><Icon name="left" /></button>
-              {pages.map((n) => (
-                <button key={n} type="button" onClick={() => goToPage(n)} aria-current={n === page ? 'page' : undefined}
-                  className={`ArticlePage__page ${n === page ? 'ArticlePage__page--active' : ''}`}>
-                  {n}
-                </button>
-              ))}
-              <button type="button" className="ArticlePage__page" onClick={() => goToPage(page + 1)} disabled={page === totalPages} aria-label="Next page"><Icon name="right" /></button>
-              <button type="button" className="ArticlePage__page" onClick={() => goToPage(totalPages)} disabled={page === totalPages} aria-label="Last page"><Icon name="last" /></button>
-            </div>
-            <span className="ArticlePage__line ArticlePage__line--right" />
-          </nav>
-        )}
       </div>
 
       <svg className="ArticlePage__wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">

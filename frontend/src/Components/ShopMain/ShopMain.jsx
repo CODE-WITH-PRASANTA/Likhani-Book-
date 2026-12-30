@@ -2,38 +2,22 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom";
 import API, { resolveMediaUrl } from "../../api/axios";
 import "./ShopMain.css";
-
 import {
   FaSearch, FaShoppingBasket, FaHeart, FaRegHeart, FaArrowUp, FaThLarge,
   FaList, FaTimes, FaSlidersH, FaChevronLeft, FaChevronRight, FaCheck,
   FaBookOpen, FaPlus, FaMinus,
 } from "react-icons/fa";
-
 import { formatPrice } from "./shopData";
 import { useShopStore, useToast, toggleWishlist, addToCart, decrementCart } from "./useShopStore";
 
-const sortOptions = [
-  "Default Sorting",
-  "Top Selling",
-  "Sort By Popularity",
-  "Sort By Latest",
-  "Price: Low To High",
-  "Price: High To Low",
-];
-
+const sortOptions = ["Default Sorting", "Top Selling", "Sort By Popularity", "Sort By Latest", "Price: Low To High", "Price: High To Low"];
 const PRICE_MIN = 0;
 const PRICE_MAX = 10000;
 const ITEMS_PER_PAGE = 8;
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80";
+const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80";
 
 export const slugify = (text = "") =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  text.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 const normalizeCategory = (text = "") =>
   text.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
@@ -117,7 +101,6 @@ const ShopMain = () => {
   const [selectedSort, setSelectedSort] = useState(
     urlSort === "best-selling" || urlSort === "top-selling" ? "Top Selling" : sortOptions[0]
   );
-
   const [allProducts, setAllProducts] = useState([]);
   const [, setDbCategories] = useState([]);
   const [viewMode, setViewMode] = useState("grid");
@@ -145,7 +128,6 @@ const ShopMain = () => {
         [booksRes, postingRes].forEach((res) => {
           const list = res.status === "fulfilled" ? res.value?.data?.data : null;
           if (!Array.isArray(list)) return;
-
           list.forEach((b) => {
             if (!b || (b.status && b.status.toLowerCase() !== "published")) return;
             const id = String(b._id || b.id);
@@ -154,7 +136,6 @@ const ShopMain = () => {
         });
 
         if (isMounted) setAllProducts(Array.from(map.values()));
-
         if (catsRes.status === "fulfilled" && catsRes.value?.data?.data && isMounted) {
           setDbCategories(catsRes.value.data.data.map((c) => c.name).filter(Boolean));
         }
@@ -175,38 +156,54 @@ const ShopMain = () => {
   }, [urlCategory, urlSearch]);
 
   /*
-    Two-way sticky sidebar (desktop):
-    scroll down -> sidebar moves until its bottom is visible, then stays
-    scroll up   -> sidebar moves until its top is visible, then stays
-    end of list -> sidebar and books leave the screen together
+    Pinned sidebar (desktop). Does not use CSS sticky, so parent wrappers
+    cannot block it. The sidebar follows the scroll, stays below the header,
+    and stops when its bottom meets the bottom of the book list.
   */
   useEffect(() => {
     const sidebar = sidebarRef.current;
-    if (!sidebar) return undefined;
-
-    let lastY = window.scrollY;
-    let top = null;
+    const layout = sidebar?.parentElement;
+    if (!layout) return undefined;
 
     const update = () => {
-      const offset =
-        parseFloat(getComputedStyle(sidebar).getPropertyValue("--ShopMain-offset")) || 24;
-      const lowest = Math.min(offset, window.innerHeight - sidebar.offsetHeight - 24);
-      const delta = window.scrollY - lastY;
-      lastY = window.scrollY;
+      if (window.innerWidth <= 1024) {
+        // filters are a drawer here, so leave it to the CSS
+        ["position", "top", "transform"].forEach((p) => sidebar.style.removeProperty(p));
+        return;
+      }
 
-      top = Math.max(lowest, Math.min(offset, (top ?? offset) - delta));
-      sidebar.style.setProperty("--ShopMain-top", `${top}px`);
+      // height of the site header
+      let el = document.elementFromPoint(window.innerWidth / 2, 1);
+      let header = 0;
+      while (el && el !== document.body) {
+        const { position } = getComputedStyle(el);
+        if (position === "fixed" || position === "sticky") {
+          header = Math.max(header, el.getBoundingClientRect().bottom);
+        }
+        el = el.parentElement;
+      }
+      const offset = header > window.innerHeight / 2 ? 100 : header + 16;
+
+      sidebar.style.setProperty("--ShopMain-offset", `${offset}px`);
+      sidebar.style.position = "relative";
+      sidebar.style.top = "0px";
+
+      const room = Math.max(layout.offsetHeight - sidebar.offsetHeight, 0);
+      const move = Math.min(Math.max(offset - layout.getBoundingClientRect().top, 0), room);
+      sidebar.style.transform = `translateY(${move}px)`;
     };
 
     update();
     const observer = new ResizeObserver(update);
+    observer.observe(layout);
     observer.observe(sidebar);
-    window.addEventListener("scroll", update, { passive: true });
+    // "true" also catches scrolling that happens inside a wrapper
+    window.addEventListener("scroll", update, true);
     window.addEventListener("resize", update);
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
   }, []);
@@ -231,9 +228,7 @@ const ShopMain = () => {
   const handleWishlist = (product) => {
     const added = toggleWishlist(product.id);
     showToast(
-      added
-        ? `"${product.title}" added to wishlist.`
-        : `"${product.title}" removed from wishlist.`,
+      added ? `"${product.title}" added to wishlist.` : `"${product.title}" removed from wishlist.`,
       added ? "love" : "info"
     );
   };
@@ -267,10 +262,7 @@ const ShopMain = () => {
     const search = searchTerm.trim().toLowerCase();
 
     const result = allProducts.filter((p) => {
-      if (
-        search &&
-        ![p.title, p.category, p.author].some((v) => v?.toLowerCase().includes(search))
-      ) return false;
+      if (search && ![p.title, p.category, p.author].some((v) => v?.toLowerCase().includes(search))) return false;
       if (selectedCategory !== "All Categories" && !matchesCategory(p, selectedCategory)) return false;
       if (inStockOnly && !p.inStock) return false;
       if (onSaleOnly && !p.onSale) return false;
@@ -287,7 +279,6 @@ const ShopMain = () => {
       "Price: High To Low": (a, b) => b.price - a.price,
     };
     if (sorters[selectedSort]) result.sort(sorters[selectedSort]);
-
     return result;
   }, [allProducts, searchTerm, selectedCategory, inStockOnly, onSaleOnly, wishlistOnly, wishlist, priceMin, priceMax, selectedSort]);
 
@@ -301,10 +292,7 @@ const ShopMain = () => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
-  const currentProducts = filteredProducts.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const currentProducts = filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const goToPage = (page) => {
     if (page < 1 || page > totalPages) return;
@@ -317,23 +305,17 @@ const ShopMain = () => {
 
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
-
     const sorted = [...new Set([1, totalPages, currentPage, currentPage - 1, currentPage + 1])]
       .filter((p) => p >= 1 && p <= totalPages)
       .sort((a, b) => a - b);
-
-    return sorted.flatMap((page, i) =>
-      i > 0 && page - sorted[i - 1] > 1 ? ["gap", page] : [page]
-    );
+    return sorted.flatMap((page, i) => (i > 0 && page - sorted[i - 1] > 1 ? ["gap", page] : [page]));
   }, [currentPage, totalPages]);
 
   useEffect(() => {
     if (!filtersOpen) return undefined;
-
     document.body.style.overflow = "hidden";
     const onKey = (event) => event.key === "Escape" && setFiltersOpen(false);
     window.addEventListener("keydown", onKey);
-
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
@@ -357,10 +339,7 @@ const ShopMain = () => {
           onClick={() => setFiltersOpen(false)}
         />
 
-        <aside
-          ref={sidebarRef}
-          className={`ShopMain__sidebar ${filtersOpen ? "ShopMain__sidebar--open" : ""}`}
-        >
+        <aside ref={sidebarRef} className={`ShopMain__sidebar ${filtersOpen ? "ShopMain__sidebar--open" : ""}`}>
           <div className="ShopMain__drawerHeader">
             <h2 className="ShopMain__drawerTitle">Filters</h2>
             <button type="button" className="ShopMain__drawerClose" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
@@ -441,7 +420,6 @@ const ShopMain = () => {
                   </span>
                   <b className="ShopMain__quickCount">{wishlist.length}</b>
                 </button>
-
                 <Link to="/cart" className="ShopMain__quickBtn">
                   <span className="ShopMain__quickLabel">
                     <FaShoppingBasket className="ShopMain__quickIcon ShopMain__quickIcon--cart" />
@@ -456,10 +434,7 @@ const ShopMain = () => {
               <h3 className="ShopMain__blockTitle">Price range</h3>
               <div className="ShopMain__priceSlider">
                 <div className="ShopMain__sliderBg" />
-                <div
-                  className="ShopMain__sliderFill"
-                  style={{ left: `${percent(priceMin)}%`, right: `${100 - percent(priceMax)}%` }}
-                />
+                <div className="ShopMain__sliderFill" style={{ left: `${percent(priceMin)}%`, right: `${100 - percent(priceMax)}%` }} />
                 <input
                   type="range" min={PRICE_MIN} max={PRICE_MAX} step="50" value={priceMin}
                   aria-label="Minimum price"
@@ -508,12 +483,7 @@ const ShopMain = () => {
             </p>
 
             <div className="ShopMain__topControls">
-              <select
-                className="ShopMain__sort"
-                aria-label="Sort products"
-                value={selectedSort}
-                onChange={(e) => setSelectedSort(e.target.value)}
-              >
+              <select className="ShopMain__sort" aria-label="Sort products" value={selectedSort} onChange={(e) => setSelectedSort(e.target.value)}>
                 {sortOptions.map((option) => (
                   <option key={option} value={option}>{option}</option>
                 ))}
@@ -542,9 +512,7 @@ const ShopMain = () => {
                 <FaBookOpen className="ShopMain__emptyIcon" />
                 <h3 className="ShopMain__emptyTitle">No books found</h3>
                 <p className="ShopMain__emptyText">Try changing or clearing your filters to see more books.</p>
-                <button type="button" className="ShopMain__emptyBtn" onClick={resetFilters}>
-                  Reset all filters
-                </button>
+                <button type="button" className="ShopMain__emptyBtn" onClick={resetFilters}>Reset all filters</button>
               </div>
             ) : (
               currentProducts.map((product) => {
@@ -557,10 +525,7 @@ const ShopMain = () => {
                 };
 
                 return (
-                  <article
-                    key={product.id}
-                    className={`ShopMain__card ${viewMode === "list" ? "ShopMain__card--list" : ""}`}
-                  >
+                  <article key={product.id} className={`ShopMain__card ${viewMode === "list" ? "ShopMain__card--list" : ""}`}>
                     <div className="ShopMain__media">
                       <div className="ShopMain__badges">
                         {product.isTopSelling ? (
@@ -568,12 +533,8 @@ const ShopMain = () => {
                         ) : product.isBestSeller ? (
                           <span className="ShopMain__badge ShopMain__badge--best">Best Seller</span>
                         ) : null}
-                        {product.discount > 0 && (
-                          <span className="ShopMain__badge ShopMain__badge--sale">-{product.discount}%</span>
-                        )}
-                        {!product.inStock && (
-                          <span className="ShopMain__badge ShopMain__badge--out">Sold out</span>
-                        )}
+                        {product.discount > 0 && <span className="ShopMain__badge ShopMain__badge--sale">-{product.discount}%</span>}
+                        {!product.inStock && <span className="ShopMain__badge ShopMain__badge--out">Sold out</span>}
                       </div>
 
                       <button
@@ -588,24 +549,16 @@ const ShopMain = () => {
 
                       <Link {...linkProps} className="ShopMain__coverLink" aria-label={`View ${product.title}`}>
                         <div className="ShopMain__cover">
-                          <img
-                            src={product.image}
-                            alt={product.title}
-                            className="ShopMain__coverImg"
-                            loading="lazy"
-                            onError={handleImageError}
-                          />
+                          <img src={product.image} alt={product.title} className="ShopMain__coverImg" loading="lazy" onError={handleImageError} />
                         </div>
                       </Link>
                     </div>
 
                     <div className="ShopMain__info">
                       <span className="ShopMain__category">{product.category}</span>
-
                       <h3 className="ShopMain__title">
                         <Link {...linkProps} className="ShopMain__titleLink">{product.title}</Link>
                       </h3>
-
                       <p className="ShopMain__author">by {product.author}</p>
 
                       {(product.pages || product.language || product.publisher) && (
@@ -616,15 +569,11 @@ const ShopMain = () => {
                         </div>
                       )}
 
-                      {product.cleanDescription && (
-                        <p className="ShopMain__excerpt">{product.cleanDescription}</p>
-                      )}
+                      {product.cleanDescription && <p className="ShopMain__excerpt">{product.cleanDescription}</p>}
 
                       <div className="ShopMain__priceRow">
                         <span className="ShopMain__price">{formatPrice(product.price)}</span>
-                        {product.oldPrice && (
-                          <span className="ShopMain__oldPrice">{formatPrice(product.oldPrice)}</span>
-                        )}
+                        {product.oldPrice && <span className="ShopMain__oldPrice">{formatPrice(product.oldPrice)}</span>}
                       </div>
 
                       {!product.inStock ? (

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 import {
   useShopStore,
   addToCart,
@@ -16,6 +17,23 @@ import CheckoutModal from "../CheckoutModal/CheckoutModal";
 import AddressPickerModal from "../AddressPickerModal/AddressPickerModal";
 import { fetchUserAddresses } from "../../api/addressService";
 import "./AddToCartMain.css";
+
+/* =========================================================
+   SWEETALERT2 MIXIN (scoped to AddToCartMain)
+========================================================= */
+
+const swalWithBootstrapButtons = Swal.mixin({
+  customClass: {
+    popup: "AddToCartMain__swalPopup",
+    title: "AddToCartMain__swalTitle",
+    htmlContainer: "AddToCartMain__swalText",
+    actions: "AddToCartMain__swalActions",
+    confirmButton: "btn btn-success AddToCartMain__swalConfirm",
+    cancelButton: "btn btn-danger AddToCartMain__swalCancel",
+  },
+  buttonsStyling: false,
+  reverseButtons: true,
+});
 
 /* =========================================================
    ICONS (inline SVG – no extra packages needed)
@@ -117,15 +135,6 @@ const TagIcon = (p) => (
   </Icon>
 );
 
-const TruckIcon = (p) => (
-  <Icon {...p}>
-    <path d="M1 3h15v13H1z" />
-    <path d="M16 8h4l3 3v5h-7z" />
-    <circle cx="5.5" cy="18.5" r="2" />
-    <circle cx="18.5" cy="18.5" r="2" />
-  </Icon>
-);
-
 const CheckIcon = (p) => (
   <Icon {...p}>
     <path d="M20 6L9 17l-5-5" />
@@ -142,13 +151,6 @@ const ShieldIcon = (p) => (
   <Icon {...p}>
     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
     <path d="M9 12l2 2 4-4" />
-  </Icon>
-);
-
-const MapPinIcon = (p) => (
-  <Icon {...p}>
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-    <circle cx="12" cy="10" r="3" />
   </Icon>
 );
 
@@ -193,7 +195,6 @@ const AddToCartMain = () => {
   const [catalogBooks, setCatalogBooks] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Flipkart-style delivery address state
   const [userAddresses, setUserAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isAddressPickerOpen, setIsAddressPickerOpen] = useState(false);
@@ -221,12 +222,20 @@ const AddToCartMain = () => {
 
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Sync savedForLater
   useEffect(() => {
     try {
       localStorage.setItem("likhani-saved-later", JSON.stringify(savedForLaterIds));
-    } catch { }
+    } catch {}
   }, [savedForLaterIds]);
 
   // Load saved delivery addresses for logged in user
@@ -243,10 +252,9 @@ const AddToCartMain = () => {
       return () => {
         active = false;
       };
-    } else {
-      setUserAddresses([]);
-      setSelectedAddress(null);
     }
+    setUserAddresses([]);
+    setSelectedAddress(null);
   }, [currentUser]);
 
   // Fetch catalog books
@@ -273,8 +281,9 @@ const AddToCartMain = () => {
       try {
         const res = await API.get("/coupons/active");
         if (isMounted && res.data?.success && Array.isArray(res.data.data)) {
-          // Strictly show only public coupons; do not show private
-          const publicCoupons = res.data.data.filter(c => c.type !== 'private' && c.visibility !== 'private');
+          const publicCoupons = res.data.data.filter(
+            (c) => c.type !== "private" && c.visibility !== "private"
+          );
           setAvailableCoupons(publicCoupons);
         }
       } catch (err) {
@@ -379,7 +388,6 @@ const AddToCartMain = () => {
 
   const productDiscount = Math.max(originalTotal - subtotal, 0);
 
-  // Dynamic coupon discount based on backend validated coupon
   const couponDiscount = useMemo(() => {
     if (!appliedCoupon || !selectedItems.length) return 0;
     if (appliedCoupon.minimumPurchase && subtotal < appliedCoupon.minimumPurchase) {
@@ -392,7 +400,6 @@ const AddToCartMain = () => {
   }, [appliedCoupon, subtotal, selectedItems.length]);
 
   const grandTotal = Math.max(subtotal - couponDiscount, 0);
-
   const totalSavings = productDiscount + couponDiscount;
 
   const allSelected =
@@ -407,7 +414,9 @@ const AddToCartMain = () => {
           type: "error",
         });
       } else {
-        const currentDiscount = Math.round((subtotal * appliedCoupon.discountPercent) / 100);
+        const currentDiscount = Math.round(
+          (subtotal * appliedCoupon.discountPercent) / 100
+        );
         setCouponMessage({
           text: `Coupon "${appliedCoupon.code}" applied! You save ₹${currentDiscount.toLocaleString("en-IN")} (${appliedCoupon.discountPercent}% off).`,
           type: "success",
@@ -446,21 +455,84 @@ const AddToCartMain = () => {
     }
   };
 
-  /* ---------- delete ---------- */
+  /* ---------- delete (SweetAlert2) ---------- */
 
-  const deleteItem = (id) => {
+  const deleteItem = async (id) => {
     const product = cartItems.find((item) => String(item.id) === String(id));
-    updateCartQty(id, 0);
-    if (product) {
-      showToast(`"${product.title}" removed from cart.`);
+    if (!product) return;
+
+    const result = await swalWithBootstrapButtons.fire({
+      title: "Are you sure?",
+      text: `Remove "${product.title}" from your cart? You won't be able to revert this!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, cancel!",
+      reverseButtons: true,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (result.isConfirmed) {
+      updateCartQty(id, 0);
+
+      await swalWithBootstrapButtons.fire({
+        title: "Deleted!",
+        text: `"${product.title}" has been removed from your cart.`,
+        icon: "success",
+      });
+
+      if (mountedRef.current) {
+        showToast(`"${product.title}" removed from cart.`);
+      }
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      await swalWithBootstrapButtons.fire({
+        title: "Cancelled",
+        text: `"${product.title}" is safe in your cart :)`,
+        icon: "error",
+      });
     }
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     if (!selectedItems.length) return;
-    const count = selectedItems.length;
-    selectedItems.forEach((item) => updateCartQty(item.id, 0));
-    showToast(`${count} ${count === 1 ? "item" : "items"} removed from cart.`);
+
+    const itemsToDelete = [...selectedItems];
+    const count = itemsToDelete.length;
+
+    const result = await swalWithBootstrapButtons.fire({
+      title: "Are you sure?",
+      text: `Delete ${count} selected ${
+        count === 1 ? "item" : "items"
+      } from your cart? You won't be able to revert this!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, cancel!",
+      reverseButtons: true,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (result.isConfirmed) {
+      itemsToDelete.forEach((item) => updateCartQty(item.id, 0));
+
+      await swalWithBootstrapButtons.fire({
+        title: "Deleted!",
+        text: `${count} ${count === 1 ? "item has" : "items have"} been removed from your cart.`,
+        icon: "success",
+      });
+
+      if (mountedRef.current) {
+        showToast(`${count} ${count === 1 ? "item" : "items"} removed from cart.`);
+      }
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      await swalWithBootstrapButtons.fire({
+        title: "Cancelled",
+        text: "Your selected cart items are safe :)",
+        icon: "error",
+      });
+    }
   };
 
   /* ---------- save for later ---------- */
@@ -479,21 +551,56 @@ const AddToCartMain = () => {
 
   const moveSavedToCart = (id) => {
     const product = savedItems.find((item) => String(item.id) === String(id));
-    setSavedForLaterIds((previous) => previous.filter((x) => String(x) !== String(id)));
+    setSavedForLaterIds((previous) =>
+      previous.filter((x) => String(x) !== String(id))
+    );
     addToCart(id, 1);
     if (product) {
       showToast(`"${product.title}" moved to cart.`);
     }
   };
 
-  const deleteSaved = (id) => {
-    setSavedForLaterIds((previous) => previous.filter((item) => String(item) !== String(id)));
+  const deleteSaved = async (id) => {
+    const product = savedItems.find((item) => String(item.id) === String(id));
+    const title = product ? `"${product.title}"` : "this item";
+
+    const result = await swalWithBootstrapButtons.fire({
+      title: "Are you sure?",
+      text: `Remove ${title} from saved for later? You won't be able to revert this!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, cancel!",
+      reverseButtons: true,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (result.isConfirmed) {
+      setSavedForLaterIds((previous) =>
+        previous.filter((item) => String(item) !== String(id))
+      );
+
+      await swalWithBootstrapButtons.fire({
+        title: "Deleted!",
+        text: `${title} has been removed from saved for later.`,
+        icon: "success",
+      });
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      await swalWithBootstrapButtons.fire({
+        title: "Cancelled",
+        text: `${title} is safe in saved for later :)`,
+        icon: "error",
+      });
+    }
   };
 
   /* ---------- backend coupon validation & application ---------- */
 
   const applyCoupon = async (codeOverride = null) => {
-    const targetCode = (typeof codeOverride === "string" ? codeOverride : coupon).trim().toUpperCase();
+    const targetCode = (typeof codeOverride === "string" ? codeOverride : coupon)
+      .trim()
+      .toUpperCase();
 
     if (!targetCode) {
       setCouponMessage({ text: "Please enter a coupon code.", type: "error" });
@@ -501,7 +608,10 @@ const AddToCartMain = () => {
     }
 
     if (!selectedItems.length || subtotal <= 0) {
-      setCouponMessage({ text: "Please select at least one item before applying a coupon.", type: "error" });
+      setCouponMessage({
+        text: "Please select at least one item before applying a coupon.",
+        type: "error",
+      });
       return;
     }
 
@@ -519,7 +629,9 @@ const AddToCartMain = () => {
         setAppliedCoupon(data);
         setCoupon(data.code);
         setCouponMessage({
-          text: res.data.message || `Coupon "${data.code}" applied! You get ${data.discountPercent}% off.`,
+          text:
+            res.data.message ||
+            `Coupon "${data.code}" applied! You get ${data.discountPercent}% off.`,
           type: "success",
         });
         showToast(`Coupon "${data.code}" applied: ${data.discountPercent}% off!`);
@@ -610,8 +722,8 @@ const AddToCartMain = () => {
     <section className="AddToCartMain">
       <div className="AddToCartMain__container">
         {loading ? (
-          <div className="AddToCartMain__empty" style={{ minHeight: "360px" }}>
-            <div className="AddToCartMain__emptyIcon" style={{ animation: "pulse 1.5s infinite" }}>
+          <div className="AddToCartMain__empty">
+            <div className="AddToCartMain__emptyIcon AddToCartMain__emptyIcon--loading">
               <CartIcon size={44} />
             </div>
             <h2>Loading your cart...</h2>
@@ -622,7 +734,6 @@ const AddToCartMain = () => {
             {/* ===================== CART ===================== */}
 
             <div className="AddToCartMain__cartBox">
-
               <div className="AddToCartMain__cartToolbar">
                 <label className="AddToCartMain__selectAll">
                   <input
@@ -665,8 +776,9 @@ const AddToCartMain = () => {
 
                   return (
                     <article
-                      className={`AddToCartMain__cartItem ${item.selected ? "" : "is-unselected"
-                        }`}
+                      className={`AddToCartMain__cartItem ${
+                        item.selected ? "" : "AddToCartMain__cartItem--unselected"
+                      }`}
                       key={item.id}
                     >
                       {/* PRODUCT */}
@@ -687,7 +799,10 @@ const AddToCartMain = () => {
                         </Link>
 
                         <div className="AddToCartMain__productInfo">
-                          <Link to={detailsUrl} style={{ textDecoration: "none", color: "inherit" }}>
+                          <Link
+                            to={detailsUrl}
+                            className="AddToCartMain__productLink"
+                          >
                             <h3 title={item.title}>{item.title}</h3>
                           </Link>
                           <p>by {item.author}</p>
@@ -714,10 +829,7 @@ const AddToCartMain = () => {
                       </div>
 
                       {/* QUANTITY */}
-                      <div
-                        className="AddToCartMain__cell"
-                        data-label="Quantity"
-                      >
+                      <div className="AddToCartMain__cell" data-label="Quantity">
                         <div className="AddToCartMain__quantity">
                           <button
                             type="button"
@@ -779,7 +891,7 @@ const AddToCartMain = () => {
               </div>
             </div>
 
-            {/* ================= FLIPKART-STYLE PRICE DETAILS ================= */}
+            {/* ================= PRICE DETAILS ================= */}
 
             <aside className="AddToCartMain__summary">
               <div className="AddToCartMain__summaryHeader">
@@ -788,7 +900,9 @@ const AddToCartMain = () => {
 
               <div className="AddToCartMain__summaryRows">
                 <div className="AddToCartMain__summaryRow">
-                  <span>Price ({itemCount} {itemCount === 1 ? "item" : "items"})</span>
+                  <span>
+                    Price ({itemCount} {itemCount === 1 ? "item" : "items"})
+                  </span>
                   <strong>{formatPrice(originalTotal)}</strong>
                 </div>
 
@@ -828,7 +942,9 @@ const AddToCartMain = () => {
 
               {totalSavings > 0 && (
                 <div className="AddToCartMain__savingsBanner">
-                  <span>You will save {formatPrice(totalSavings)} on this order</span>
+                  <span>
+                    You will save {formatPrice(totalSavings)} on this order
+                  </span>
                 </div>
               )}
 
@@ -879,7 +995,11 @@ const AddToCartMain = () => {
                       }
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && !appliedCoupon && !couponLoading) {
+                      if (
+                        event.key === "Enter" &&
+                        !appliedCoupon &&
+                        !couponLoading
+                      ) {
                         applyCoupon();
                       }
                     }}
@@ -888,7 +1008,7 @@ const AddToCartMain = () => {
                   {appliedCoupon ? (
                     <button
                       type="button"
-                      className="is-remove"
+                      className="AddToCartMain__couponRemove"
                       onClick={removeCoupon}
                     >
                       Remove
@@ -916,7 +1036,6 @@ const AddToCartMain = () => {
                   </p>
                 )}
 
-                {/* AVAILABLE ACTIVE COUPONS FROM BACKEND */}
                 {availableCoupons.length > 0 && !appliedCoupon && (
                   <div className="AddToCartMain__availableCoupons">
                     <small>Available coupons:</small>
@@ -942,7 +1061,9 @@ const AddToCartMain = () => {
 
               <div className="AddToCartMain__secure">
                 <ShieldIcon size={26} />
-                <span>Safe and Secure Payments. 100% Authentic Products. Easy Returns.</span>
+                <span>
+                  Safe and Secure Payments. 100% Authentic Products. Easy Returns.
+                </span>
               </div>
             </aside>
           </div>
@@ -956,11 +1077,10 @@ const AddToCartMain = () => {
             <h2>Your cart is empty</h2>
             <p>Looks like you haven't added any books to your cart yet.</p>
 
-            <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginTop: "16px" }}>
+            <div className="AddToCartMain__emptyActions">
               <Link
                 to="/shop"
                 className="AddToCartMain__shopButton"
-                style={{ textDecoration: "none" }}
               >
                 Explore books
                 <ArrowRightIcon size={20} />
@@ -968,13 +1088,7 @@ const AddToCartMain = () => {
               {currentUser && (
                 <Link
                   to="/orders"
-                  className="AddToCartMain__shopButton"
-                  style={{
-                    textDecoration: "none",
-                    background: "#f0f7fb",
-                    color: "#12598f",
-                    border: "1px solid #c2def0",
-                  }}
+                  className="AddToCartMain__shopButton AddToCartMain__shopButton--orders"
                 >
                   <PackageIcon size={18} />
                   View Past Orders
@@ -1004,7 +1118,10 @@ const AddToCartMain = () => {
                     </Link>
 
                     <div className="AddToCartMain__savedInfo">
-                      <Link to={detailsUrl} style={{ textDecoration: "none", color: "inherit" }}>
+                      <Link
+                        to={detailsUrl}
+                        className="AddToCartMain__productLink"
+                      >
                         <h3>{item.title}</h3>
                       </Link>
                       <p>by {item.author}</p>
@@ -1098,7 +1215,10 @@ const AddToCartMain = () => {
                 const off =
                   product.discount ||
                   (product.oldPrice && product.oldPrice > product.price
-                    ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
+                    ? Math.round(
+                        ((product.oldPrice - product.price) / product.oldPrice) *
+                          100
+                      )
                     : 0);
 
                 return (
@@ -1106,13 +1226,21 @@ const AddToCartMain = () => {
                     className="AddToCartMain__recommendationCard"
                     key={product.id}
                   >
-                    <Link to={detailsUrl} className="AddToCartMain__recommendationImage">
+                    <Link
+                      to={detailsUrl}
+                      className="AddToCartMain__recommendationImage"
+                    >
                       <img src={product.image} alt={product.title} loading="lazy" />
-                      {off > 0 && <span className="AddToCartMain__offTag">{off}% off</span>}
+                      {off > 0 && (
+                        <span className="AddToCartMain__offTag">{off}% off</span>
+                      )}
                     </Link>
 
                     <div className="AddToCartMain__recommendationInfo">
-                      <Link to={detailsUrl} style={{ textDecoration: "none", color: "inherit" }}>
+                      <Link
+                        to={detailsUrl}
+                        className="AddToCartMain__productLink"
+                      >
                         <h3 title={product.title}>{product.title}</h3>
                       </Link>
                       <p>{product.author}</p>
@@ -1187,7 +1315,7 @@ const AddToCartMain = () => {
         </div>
       )}
 
-      {/* Flipkart-Style Address Picker Modal */}
+      {/* Address Picker Modal */}
       <AddressPickerModal
         isOpen={isAddressPickerOpen}
         onClose={() => {
@@ -1208,7 +1336,7 @@ const AddToCartMain = () => {
         }}
       />
 
-      {/* Razorpay Checkout & Payment Modal */}
+      {/* Checkout & Payment Modal */}
       <CheckoutModal
         isOpen={isCheckoutModalOpen}
         onClose={() => setIsCheckoutModalOpen(false)}

@@ -23,6 +23,8 @@ import {
   LuChevronLeft,
   LuChevronRight,
   LuStore,
+  LuFileText,
+  LuFilePlus,
 } from "react-icons/lu";
 
 import "./Sidebar.css";
@@ -39,6 +41,21 @@ const blogSubItems = [
     label: "Blog Posting",
     path: "/blogs/create",
     icon: LuPenTool,
+  },
+];
+
+const articleSubItems = [
+  {
+    id: "add-article",
+    label: "Add Article",
+    path: "/articles/create",
+    icon: LuFilePlus,
+  },
+  {
+    id: "manage-articles",
+    label: "Manage Articles",
+    path: "/articles/management",
+    icon: LuListTree,
   },
 ];
 
@@ -76,6 +93,12 @@ const navigationGroups = [
         type: "dropdown",
         id: "blogs",
         icon: LuNewspaper,
+      },
+      {
+        label: "Article",
+        type: "dropdown",
+        id: "articles",
+        icon: LuFileText,
       },
       {
         label: "Book Management",
@@ -163,12 +186,13 @@ const Sidebar = ({
         location.pathname.startsWith(`${path}/`)
     );
 
-  const isBlogRouteActive = isRouteActive([
-    "/blogs",
-  ]);
+  const isBlogRouteActive = isRouteActive(["/blogs"]);
+
+  const isArticleRouteActive = isRouteActive(["/articles"]);
 
   const isShopRouteActive = isRouteActive([
     "/shop",
+    "/book-posting",
     "/categories",
   ]);
 
@@ -179,10 +203,17 @@ const Sidebar = ({
   useEffect(() => {
     if (isBlogRouteActive) {
       setOpenDropdown("blogs");
+    } else if (isArticleRouteActive) {
+      setOpenDropdown("articles");
     } else if (isShopRouteActive) {
       setOpenDropdown("shop-management");
     }
-  }, [location.pathname, isBlogRouteActive, isShopRouteActive]);
+  }, [
+    location.pathname,
+    isBlogRouteActive,
+    isArticleRouteActive,
+    isShopRouteActive,
+  ]);
 
   // Close the mobile sidebar after navigation.
   useEffect(() => {
@@ -243,11 +274,7 @@ const Sidebar = ({
     );
   };
 
-  const renderDropdown = (
-    item,
-    subItems,
-    isActive
-  ) => {
+  const renderDropdown = (item, subItems, isActive) => {
     const Icon = item.icon;
     const isOpen = openDropdown === item.id;
     const submenuId = `premium-submenu-${item.id}`;
@@ -268,9 +295,7 @@ const Sidebar = ({
           aria-expanded={showExpandedContent && isOpen}
           aria-controls={submenuId}
           title={
-            !showExpandedContent
-              ? item.label
-              : undefined
+            !showExpandedContent ? item.label : undefined
           }
         >
           <span className="premium-nav-icon">
@@ -340,6 +365,14 @@ const Sidebar = ({
         );
       }
 
+      if (item.id === "articles") {
+        return renderDropdown(
+          item,
+          articleSubItems,
+          isArticleRouteActive
+        );
+      }
+
       if (item.id === "shop-management") {
         return renderDropdown(
           item,
@@ -358,9 +391,7 @@ const Sidebar = ({
           end
           onClick={handleItemClick}
           title={
-            !showExpandedContent
-              ? item.label
-              : undefined
+            !showExpandedContent ? item.label : undefined
           }
           className={({ isActive }) =>
             `premium-nav-link ${

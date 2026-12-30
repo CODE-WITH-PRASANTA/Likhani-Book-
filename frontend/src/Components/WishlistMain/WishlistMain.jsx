@@ -1,9 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useShopStore, toggleWishlist, addToCart, syncWithCatalog } from "../ShopMain/useShopStore";
+import Swal from "sweetalert2";
+import { useShopStore, toggleWishlist, addToCart } from "../ShopMain/useShopStore";
 import { fetchAllCatalogBooks } from "../../api/booksService";
 import { slugify } from "../ShopMain/ShopMain";
 import "./WishlistMain.css";
+
+/* =========================================================
+   SWEETALERT2 MIXIN (scoped to WishlistMain)
+========================================================= */
+
+const swalWithBootstrapButtons = Swal.mixin({
+  customClass: {
+    popup: "WishlistMain__swalPopup",
+    title: "WishlistMain__swalTitle",
+    htmlContainer: "WishlistMain__swalText",
+    actions: "WishlistMain__swalActions",
+    confirmButton: "btn btn-success WishlistMain__swalConfirm",
+    cancelButton: "btn btn-danger WishlistMain__swalCancel",
+  },
+  buttonsStyling: false,
+  reverseButtons: true,
+});
 
 /* =========================================================
    ICONS (inline SVG – no extra packages needed)
@@ -131,9 +149,11 @@ const WishlistMain = () => {
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   const contentRef = useRef(null);
+  const mountedRef = useRef(true);
 
   /* ---------- fetch catalog books ---------- */
   useEffect(() => {
+    mountedRef.current = true;
     let active = true;
     fetchAllCatalogBooks().then((books) => {
       if (active) {
@@ -143,6 +163,7 @@ const WishlistMain = () => {
     });
     return () => {
       active = false;
+      mountedRef.current = false;
     };
   }, []);
 
@@ -225,24 +246,86 @@ const WishlistMain = () => {
     }
   };
 
-  /* ---------- remove ---------- */
+  /* ---------- remove (SweetAlert2) ---------- */
 
-  const handleRemove = (id) => {
+  const handleRemove = async (id) => {
     const product = wishlistItems.find((item) => String(item.id) === String(id));
-    toggleWishlist(id);
-    setSelectedItems((prev) => prev.filter((x) => String(x) !== String(id)));
+    if (!product) return;
 
-    if (product) {
-      showToast(`"${product.title}" removed from wishlist.`);
+    const result = await swalWithBootstrapButtons.fire({
+      title: "Are you sure?",
+      text: `Remove "${product.title}" from your wishlist? You won't be able to revert this!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, cancel!",
+      reverseButtons: true,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (result.isConfirmed) {
+      toggleWishlist(id);
+      setSelectedItems((prev) => prev.filter((x) => String(x) !== String(id)));
+
+      await swalWithBootstrapButtons.fire({
+        title: "Deleted!",
+        text: `"${product.title}" has been removed from your wishlist.`,
+        icon: "success",
+      });
+
+      if (mountedRef.current) {
+        showToast(`"${product.title}" removed from wishlist.`);
+      }
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      await swalWithBootstrapButtons.fire({
+        title: "Cancelled",
+        text: `"${product.title}" is safe in your wishlist :)`,
+        icon: "error",
+      });
     }
   };
 
-  const handleRemoveSelected = () => {
+  const handleRemoveSelected = async () => {
     if (!selectedItems.length) return;
-    const count = selectedItems.length;
-    selectedItems.forEach((id) => toggleWishlist(id));
-    setSelectedItems([]);
-    showToast(`${count} ${count === 1 ? "book" : "books"} removed from wishlist.`);
+
+    const idsToDelete = [...selectedItems];
+    const count = idsToDelete.length;
+
+    const result = await swalWithBootstrapButtons.fire({
+      title: "Are you sure?",
+      text: `Delete ${count} selected ${
+        count === 1 ? "book" : "books"
+      } from your wishlist? You won't be able to revert this!`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, cancel!",
+      reverseButtons: true,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (result.isConfirmed) {
+      idsToDelete.forEach((id) => toggleWishlist(id));
+      setSelectedItems([]);
+
+      await swalWithBootstrapButtons.fire({
+        title: "Deleted!",
+        text: `${count} ${count === 1 ? "book has" : "books have"} been removed from your wishlist.`,
+        icon: "success",
+      });
+
+      if (mountedRef.current) {
+        showToast(`${count} ${count === 1 ? "book" : "books"} removed from wishlist.`);
+      }
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      await swalWithBootstrapButtons.fire({
+        title: "Cancelled",
+        text: "Your wishlist books are safe :)",
+        icon: "error",
+      });
+    }
   };
 
   /* ---------- cart & notify ---------- */
@@ -530,41 +613,47 @@ const WishlistMain = () => {
                           </div>
                         </div>
 
-                        <div className="WishlistMain__cell WishlistMain__price" data-label="Price">
-                          <strong>{formatPrice(product.price)}</strong>
-                          {product.oldPrice && product.oldPrice > product.price && (
-                            <div>
-                              <del>{formatPrice(product.oldPrice)}</del>
-                              {product.discount > 0 && <span>{product.discount}% off</span>}
+                        <div className="WishlistMain__metaRow">
+                          <div className="WishlistMain__cell WishlistMain__price" data-label="Price">
+                            <div className="WishlistMain__priceInline">
+                              <strong>{formatPrice(product.price)}</strong>
+                              {product.oldPrice && product.oldPrice > product.price && (
+                                <>
+                                  <del>{formatPrice(product.oldPrice)}</del>
+                                  {product.discount > 0 && <span>{product.discount}% off</span>}
+                                </>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          </div>
 
-                        <div className="WishlistMain__cell WishlistMain__stock" data-label="Stock status">
-                          <span
-                            className={`WishlistMain__stockBadge ${
-                              product.stock
-                                ? "WishlistMain__stockBadge--available"
-                                : "WishlistMain__stockBadge--out"
-                            }`}
-                          >
-                            <i>
-                              {product.stock ? <CheckIcon size={12} /> : <CloseIcon size={12} />}
-                            </i>
-                            {product.stock ? "In stock" : "Out of stock"}
-                          </span>
+                          <div className="WishlistMain__cell WishlistMain__stock" data-label="Stock">
+                            <div className="WishlistMain__stockInline">
+                              <span
+                                className={`WishlistMain__stockBadge ${
+                                  product.stock
+                                    ? "WishlistMain__stockBadge--available"
+                                    : "WishlistMain__stockBadge--out"
+                                }`}
+                              >
+                                <i>
+                                  {product.stock ? <CheckIcon size={12} /> : <CloseIcon size={12} />}
+                                </i>
+                                {product.stock ? "In stock" : "Out of stock"}
+                              </span>
 
-                          <small
-                            className={
-                              product.low
-                                ? "is-low"
-                                : product.stock
-                                ? ""
-                                : "WishlistMain__notifyText"
-                            }
-                          >
-                            {product.stockText || (product.stock ? "Ready to ship" : "Currently unavailable")}
-                          </small>
+                              <small
+                                className={
+                                  product.low
+                                    ? "is-low"
+                                    : product.stock
+                                    ? ""
+                                    : "WishlistMain__notifyText"
+                                }
+                              >
+                                {product.stockText || (product.stock ? "Ready to ship" : "Unavailable")}
+                              </small>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="WishlistMain__actions">

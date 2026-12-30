@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
 import API, { resolveMediaUrl } from "../../api/axios";
 import {
@@ -25,6 +25,36 @@ const normalizeImageUrl = (img) => {
   );
 };
 
+/* Turns &lsquo; &rsquo; &amp; etc. into real characters */
+const decodeEntities = (text = "") =>
+  new DOMParser().parseFromString(text, "text/html").body.textContent || "";
+
+/* Keeps basic formatting and strips scripts / unsafe attributes */
+const ALLOWED_TAGS = "P BR B STRONG I EM U UL OL LI H2 H3 H4 H5 H6 BLOCKQUOTE A IMG SPAN DIV".split(" ");
+
+const sanitizeHtml = (html = "") => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.body
+    .querySelectorAll("script, style, iframe, object, embed, template, svg, math")
+    .forEach((node) => node.remove());
+
+  Array.from(doc.body.querySelectorAll("*"))
+    .reverse()
+    .forEach((node) => {
+      if (!ALLOWED_TAGS.includes(node.tagName)) {
+        node.replaceWith(...node.childNodes);
+        return;
+      }
+      Array.from(node.attributes).forEach(({ name, value }) => {
+        const safeLink = name === "href" && /^(https?:|mailto:)/i.test(value);
+        const safeImage = name === "src" && /^https?:/i.test(value);
+        if (!safeLink && !safeImage && name !== "alt") node.removeAttribute(name);
+      });
+    });
+
+  return doc.body.innerHTML;
+};
+
 const formatBook = (raw) => {
   if (!raw) return null;
   const id = String(raw._id || raw.id || "");
@@ -48,16 +78,12 @@ const formatBook = (raw) => {
     images = ["https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=800&auto=format&fit=crop&q=80"];
   }
 
-  // Ensure 3 views for 3D stage
-  if (images.length === 1) {
-    images = [images[0], images[0], images[0]];
-  } else if (images.length === 2) {
-    images = [images[0], images[1], images[0]];
-  }
+  // Show each photo only once
+  images = [...new Set(images)];
 
   const cleanHtmlText = (text = "") => {
     if (!text || typeof text !== "string") return "";
-    return text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return decodeEntities(text.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
   };
 
   const rawDesc = raw.description || "";
@@ -250,6 +276,52 @@ const BenefitIcon = ({ name }) => {
   );
 };
 
+/* Paragraph with Read more / Read less */
+const ReadMore = ({ text }) => {
+  const textRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [canToggle, setCanToggle] = useState(false);
+
+  useLayoutEffect(() => {
+    const node = textRef.current;
+    if (!node || open) return undefined;
+
+    // Show the button only when the text is actually cut off
+    const measure = () => setCanToggle(node.scrollHeight > node.clientHeight + 1);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text, open]);
+
+  return (
+    <div className="BookDetails-readmore">
+      <p
+        ref={textRef}
+        className={`BookDetails-description ${open ? "is-open" : ""}`}
+        tabIndex={open ? 0 : undefined}
+      >
+        {text}
+      </p>
+      {canToggle && (
+        <button
+          type="button"
+          className="BookDetails-readmore-btn"
+          onClick={() => {
+            if (open && textRef.current) textRef.current.scrollTop = 0;
+            setOpen(!open);
+          }}
+          aria-expanded={open}
+        >
+          {open ? "Read less" : "Read more"}
+          <span aria-hidden="true">{open ? "\u2191" : "\u2193"}</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
 /* =========================================================
    MAIN COMPONENT
 ========================================================= */
@@ -283,6 +355,8 @@ const BookDetails = () => {
   useEffect(() => {
     let isMounted = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
+    setQuantity(1);
+    setActiveImage(0);
 
     const fetchBookData = async () => {
       try {
@@ -523,7 +597,12 @@ const BookDetails = () => {
 
           <div className="BookDetails-product-layout">
             {/* ---------- Gallery ---------- */}
-            <div className="BookDetails-gallery">
+            <div
+              className={`BookDetails-gallery ${
+                book.images.length > 1 ? "" : "BookDetails-gallery--single"
+              }`}
+            >
+              {book.images.length > 1 && (
               <div className="BookDetails-thumbnails">
                 {book.images.map((img, index) => (
                   <button
@@ -545,6 +624,7 @@ const BookDetails = () => {
                   </button>
                 ))}
               </div>
+              )}
 
               <div className="BookDetails-stage">
                 <span className="BookDetails-stage-chip">
@@ -648,13 +728,19 @@ const BookDetails = () => {
                       -{book.discount}% OFF
                     </span>
                   )}
+                  {book.oldPrice && (
+                    <span className="BookDetails-save">
+                      You save &#8377;
+                      {(book.oldPrice - book.price).toLocaleString("en-IN")}
+                    </span>
+                  )}
                 </div>
                 <span className="BookDetails-tax">
                   Inclusive of all applicable taxes{book.sku ? ` • SKU: ${book.sku}` : ""}
                 </span>
               </div>
 
-              <p className="BookDetails-description">{book.description}</p>
+              <ReadMore key={book.id} text={book.description} />
 
               <div className="BookDetails-purchase-row">
                 <div className="BookDetails-quantity">
@@ -926,7 +1012,7 @@ const BookDetails = () => {
                   {book.rawDescription && /<[a-z][\s\S]*>/i.test(book.rawDescription) ? (
                     <div
                       className="BookDetails-rich-description"
-                      dangerouslySetInnerHTML={{ __html: book.rawDescription }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(book.rawDescription) }}
                     />
                   ) : (
                     <p>{book.description}</p>

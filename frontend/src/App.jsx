@@ -111,7 +111,7 @@ const App = () => {
           <Route path="/account" element={<Profile />} />
           <Route path="/addresses" element={<Addresses />} />
           <Route path="/article" element={<ArticleSection/>} />
-          <Route path="/article-details" element={<ArticleDetails/>} />
+          <Route path="/article-details/:slug" element={<ArticleDetails/>} />
 
           {/* Orders */}
           <Route path="/orders" element={<Orders />} />
